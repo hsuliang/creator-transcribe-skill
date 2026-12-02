@@ -1,5 +1,7 @@
 # 🎙️ Creator Transcribe Skill
 
+[![Cross-Platform Skill CI](https://github.com/hsuliang/creator-transcribe-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/hsuliang/creator-transcribe-skill/actions/workflows/ci.yml)
+
 **跨平台（macOS & Windows）本機語音轉錄與全媒體創作戰情室 AI Agent Skill**
 
 丟入一個本機影音檔（`mp4` / `mov` / `mp3` / `m4a` / `wav`）、YouTube 網址，或是現成字幕文稿（`srt` / `vtt` / `txt`），AI Agent 就能幫你在**本機免費完成高精度語音辨識**，並產出可直接發布的「黃金三檔」：
@@ -24,6 +26,7 @@
   - **Windows / Intel Mac / Linux**：自動安裝並啟用 `faster-whisper`（有 NVIDIA 顯卡自動開 CUDA，無顯卡自動使用 CPU `int8`）
 - **自包含、全相對路徑**：所有腳本、提示詞與設定範本都在 `skills/creator-transcribe/` 內，整包安裝即可在任何專案呼叫。
 - **內建「品牌設定區」**：只需修改 `config.json`，就能自訂你的品牌名稱、口吻風格、Logo／角色 `@代號`，並自由開關 Google Blogger 或 GitHub 歸檔。
+- **結案自動產出「完整成果報告」**：每次任務結束自動彙整檔案存放位置、Blogger／GitHub 上傳狀態，以及戰情室七大區塊各自完成度（哪些已做好、哪些未完成一目了然）。
 - **隱私與安全設計**：所有個人設定、詞庫與金鑰皆排除於 Git 之外，未來更新 Skill 程式碼不會覆蓋你的個人設定。
 
 ---

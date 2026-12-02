@@ -109,14 +109,24 @@ description: 跨平台（macOS & Windows）本機語音轉錄與全媒體創作�
 
 ---
 
-### 第 5 步：結案回報與選配整合檢查
+### 第 5 步：結案強制輸出「完整成果報告」（每次必做）
 
-1. 讀取 `SUMMARY_JSON`，回報「黃金三檔」（`.srt`、`.txt`、`_全媒體創作戰情室.html`）的檔案路徑。
-2. **Blogger 狀態回報（選配）**：
-   - 若 `config.json` 的 `integrations.blogger.enabled` 為 `true`（或使用者傳入 `--enable-blogger`），明確回報推送結果（草稿／發布狀態與連結，或失敗原因）。
-   - 若為 `false`，不推送並簡要註記「Blogger 自動推送目前為關閉狀態」。
-3. **GitHub 歸檔（選配）**：
-   - 僅當 `config.json` 的 `integrations.github_archive.enabled` 為 `true` 時執行：
-     - 確認戰情室已複製到 `integrations.github_archive.archive_dir`（若未指定檔名，詢問使用者歸檔檔名）。
-     - 若 `integrations.github_archive.auto_push` 為 `true`，於使用者確認後執行 `git add` / `git commit` / `git push`。
-   - 若 `integrations.github_archive.enabled` 為 `false`（預設），則完全略過 Git 操作。
+每次任務結束後，腳本會自動產出 `{out_dir}/_meta/completion_report.md` 並在 `SUMMARY_JSON` 回傳 `completion_report`。Agent **必須依此在對話最後向使用者呈現一份清晰的「📦 任務成果報告」**，不可遺漏以下三大項目：
+
+1. **📁 產出檔案存放位置**：
+   - 明確列出輸出資料夾與「黃金三檔」（`.srt`、`.txt`、`_全媒體創作戰情室.html`）的完整路徑與檔案大小（若為 `--only-srt` 模式，則列出 `.srt` 與 `.txt` 路徑並說明未產出戰情室）。
+2. **☁️ 上傳與歸檔狀態**：
+   - **Google Blogger**：明確回報是「✅ 已推送草稿／已發布（附網誌名稱、Post ID 與連結）」、「未啟用（已關閉）」，還是「⚠️ 推送失敗（附原因）」。
+   - **GitHub 歸檔**：
+     - 若 `config.json` 的 `integrations.github_archive.enabled` 為 `true`：確認戰情室已複製到 `archive_dir`（若未指定檔名，先詢問使用者檔名）；若 `auto_push` 為 `true`，於使用者確認後執行 `git add` / `git commit` / `git push` 並回報推送結果。
+     - 若為 `false`（預設），簡要回報「GitHub 歸檔目前為關閉狀態」，不執行任何 Git 操作。
+3. **🧩 戰情室七大區塊完成度盤點（哪些已做好、哪些未完成）**：
+   - 逐一列出戰情室 7 大區塊的狀態（✅ 已完成 / ⚠️ 未完成或已關閉）與關鍵統計：
+     1. 9 組爆款標題建議（候選數量）
+     2. YouTube / Podcast 簡介與時間軸（章節數）
+     3. 深度 Blog 專欄與 SEO（約略字數、SEO 欄位完整度）
+     4. FB / IG / LINE 社群貼文（三個平台各自完成狀態）
+     5. 四大視覺生圖提示詞（13 張圖卡完成數量與缺少項目）
+     6. Reels FFmpeg 剪輯提示詞
+     7. 全本順稿（`.txt`）與校對字幕（`.srt`）
+   - 若有任何區塊未完成或被使用者關閉（如 `--no-visual`），在最後明確彙整「⚠️ 尚未完成項目」，方便使用者一眼掌握是否需要補跑。

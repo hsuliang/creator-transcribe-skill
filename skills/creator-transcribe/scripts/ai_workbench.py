@@ -858,6 +858,28 @@ def run_stage2(
 
     archived_path = _archive_warroom_if_enabled(warroom_path, cfg, archive_name=archive_name)
 
+    report = _build_completion_report(
+        stem=stem,
+        out_dir=out_dir,
+        srt_path=Path(stage1_state["srt_path"]),
+        txt_path=Path(stage1_state["txt_path"]),
+        warroom_path=warroom_path,
+        titles_only_raw=titles_only_raw,
+        yt_desc_plain=yt_desc_plain,
+        yt_chapters_plain=yt_chapters_plain,
+        blog_html=blog_html_final,
+        seo_data=seo_data,
+        social_raw=social_md,
+        visual_raw=visual_md,
+        readable_txt=readable_full_txt,
+        srt_txt=srt_text,
+        cfg=cfg,
+        blogger_result=blogger_result,
+        archived_path=archived_path,
+    )
+    report_path = meta_dir / "completion_report.md"
+    report_path.write_text(report["report_markdown"], encoding="utf-8")
+
     print(f"🎉 全媒體創作完成！黃金三檔已儲存至：{out_dir}", flush=True)
     return {
         "stem": stem,
@@ -872,6 +894,208 @@ def run_stage2(
         "changed_count": stage1_state["changed_count"],
         "proofread_model": stage1_state["proofread_model"],
         "creative_model": used_creative_model,
+        "completion_report_path": str(report_path),
+        "completion_report": report,
+    }
+
+
+def _file_status_entry(path: Path | None) -> dict:
+    if not path or not path.is_file():
+        return {"exists": False, "path": str(path) if path else "", "size_kb": 0.0}
+    return {
+        "exists": True,
+        "path": str(path),
+        "size_kb": round(path.stat().st_size / 1024.0, 1),
+    }
+
+
+def _build_completion_report(
+    *,
+    stem: str,
+    out_dir: Path,
+    srt_path: Path,
+    txt_path: Path,
+    warroom_path: Path,
+    titles_only_raw: str,
+    yt_desc_plain: str,
+    yt_chapters_plain: str,
+    blog_html: str,
+    seo_data: dict,
+    social_raw: str,
+    visual_raw: str,
+    readable_txt: str,
+    srt_txt: str,
+    cfg: dict,
+    blogger_result: dict | None,
+    archived_path: str | None,
+) -> dict:
+    """Inspect all deliverables, uploads, and all 7 warroom sections to generate a structured completion report."""
+    from warroom_html import extract_between_tags
+
+    files = {
+        "out_dir": str(out_dir),
+        "srt": _file_status_entry(srt_path),
+        "txt": _file_status_entry(txt_path),
+        "warroom_html": _file_status_entry(warroom_path),
+        "archived_html": _file_status_entry(Path(archived_path)) if archived_path else {"exists": False, "path": "", "size_kb": 0.0},
+    }
+
+    # 1. Titles
+    title_count = len(parse_9_titles(titles_only_raw))
+    sec_titles = {
+        "name": "一、9 組爆款標題建議",
+        "done": bool(titles_only_raw.strip()),
+        "detail": f"已產出 {title_count} 組候選標題" if title_count else ("已產出標題文字" if titles_only_raw.strip() else "未產出或已關閉"),
+    }
+
+    # 2. YT Description & Chapters
+    chap_count = len([ln for ln in (yt_chapters_plain or "").splitlines() if ln.strip()])
+    sec_yt = {
+        "name": "二、YouTube / Podcast 簡介與時間軸",
+        "done": bool((yt_desc_plain or "").strip()),
+        "detail": f"已完成簡介與 {chap_count} 個時間軸章節" if (yt_desc_plain or "").strip() else "未產出或已關閉",
+    }
+
+    # 3. Blog & SEO
+    blog_plain_len = len(re.sub(r"<[^>]+>", "", blog_html or "").strip())
+    seo_ok = all(bool((seo_data or {}).get(k)) for k in ("seo_title", "meta_description", "slug", "labels"))
+    sec_blog = {
+        "name": "三、深度 Blog 專欄與 SEO",
+        "done": bool(blog_plain_len > 0),
+        "detail": (
+            f"已完成專欄（純文字約 {blog_plain_len} 字）｜SEO 欄位：{'完整' if seo_ok else '部分缺少'}"
+            if blog_plain_len > 0
+            else "未產出或已關閉"
+        ),
+    }
+
+    # 4. Social Posts (FB / IG / LINE)
+    fb_ok = bool(extract_between_tags(social_raw, "[FB_POST_START]", "[FB_POST_END]"))
+    ig_ok = bool(extract_between_tags(social_raw, "[IG_POST_START]", "[IG_POST_END]"))
+    line_ok = bool(extract_between_tags(social_raw, "[LINE_POST_START]", "[LINE_POST_END]"))
+    soc_done = [n for n, ok in [("FB", fb_ok), ("IG", ig_ok), ("LINE", line_ok)] if ok]
+    soc_miss = [n for n, ok in [("FB", fb_ok), ("IG", ig_ok), ("LINE", line_ok)] if not ok]
+    sec_social = {
+        "name": "四、FB / IG / LINE 社群貼文",
+        "done": len(soc_done) == 3,
+        "detail": (
+            "FB / IG / LINE 三平台全數完成"
+            if len(soc_done) == 3
+            else (f"已完成：{'、'.join(soc_done)}；缺少：{'、'.join(soc_miss)}" if soc_done else "未產出或已關閉")
+        ),
+    }
+
+    # 5. Visual Prompts (13 cards)
+    vis_checks = [
+        ("輪播圖 4 張", sum(1 for i in range(1, 5) if extract_between_tags(visual_raw, f"[CAROUSEL_{i}_START]", f"[CAROUSEL_{i}_END]")), 4),
+        ("Reels 分鏡 5 張", sum(1 for i in range(1, 6) if extract_between_tags(visual_raw, f"[REELS_{i}_START]", f"[REELS_{i}_END]")), 5),
+        ("Reels 上架文案", 1 if extract_between_tags(visual_raw, "[REELS_CAPTION_START]", "[REELS_CAPTION_END]") else 0, 1),
+        ("資訊圖表(中/英)", (1 if extract_between_tags(visual_raw, "[INFOGRAPHIC_ZH_START]", "[INFOGRAPHIC_ZH_END]") else 0) + (1 if extract_between_tags(visual_raw, "[INFOGRAPHIC_EN_START]", "[INFOGRAPHIC_EN_END]") else 0), 2),
+        ("YT 封面", 1 if extract_between_tags(visual_raw, "[YT_THUMB_START]", "[YT_THUMB_END]") else 0, 1),
+    ]
+    vis_total_done = sum(c for _, c, _ in vis_checks)
+    vis_total_expected = sum(t for _, _, t in vis_checks)
+    vis_missing = [f"{lbl}({c}/{t})" for lbl, c, t in vis_checks if c < t]
+    sec_visual = {
+        "name": "五、四大視覺生圖提示詞",
+        "done": vis_total_done == vis_total_expected,
+        "detail": (
+            f"13/13 張圖卡提示詞全數完成"
+            if vis_total_done == vis_total_expected
+            else (f"完成 {vis_total_done}/{vis_total_expected} 張；未完成：{'、'.join(vis_missing)}" if vis_total_done > 0 else "未產出或已關閉")
+        ),
+    }
+
+    # 6. Reels FFmpeg Editing Prompts
+    reels_count = vis_checks[1][1]
+    sec_reels = {
+        "name": "六、Reels FFmpeg 剪輯提示詞",
+        "done": reels_count > 0,
+        "detail": f"已依 {reels_count} 張 Reels 分鏡字數自動精算秒數與轉場指令" if reels_count > 0 else "未產生（因缺少 Reels 分鏡卡）",
+    }
+
+    # 7. Transcript (.txt & .srt)
+    sec_transcript = {
+        "name": "七、全本順稿 (.txt) 與字幕 (.srt)",
+        "done": bool((readable_txt or "").strip() and (srt_txt or "").strip()),
+        "detail": f"順稿約 {len((readable_txt or '').strip())} 字，SRT 字幕已內嵌並同步存檔",
+    }
+
+    warroom_sections = [sec_titles, sec_yt, sec_blog, sec_social, sec_visual, sec_reels, sec_transcript]
+    completed_sections = [s["name"] for s in warroom_sections if s["done"]]
+    incomplete_sections = [f"{s['name']}（{s['detail']}）" for s in warroom_sections if not s["done"]]
+
+    # Uploads & Integrations status
+    integrations = _get_integrations(cfg)
+    blogger_cfg = integrations.get("blogger") or {}
+    gh_cfg = integrations.get("github_archive") or {}
+
+    if not blogger_cfg.get("enabled", False):
+        blogger_status = {"enabled": False, "uploaded": False, "summary": "未啟用（config.json 中 integrations.blogger.enabled = false）"}
+    elif blogger_result:
+        mode_lbl = "草稿" if blogger_result.get("is_draft", True) else "已公開發布"
+        url_part = f"｜連結：{blogger_result.get('post_url')}" if blogger_result.get("post_url") else ""
+        blogger_status = {
+            "enabled": True,
+            "uploaded": True,
+            "summary": f"✅ 已{blogger_result.get('action', '推送')}至「{blogger_result.get('blog_name', '')}」（{mode_lbl}，Post ID: {blogger_result.get('post_id', '')}）{url_part}",
+            "detail": blogger_result,
+        }
+    else:
+        blogger_status = {"enabled": True, "uploaded": False, "summary": "⚠️ 已啟用但未成功推送（請確認 .blogger_auth.json 授權或 Blog 正文是否已產生）"}
+
+    if archived_path:
+        push_note = "（已設 auto_push=true，待確認後推送 GitHub）" if gh_cfg.get("auto_push") else "（auto_push=false，僅本機歸檔未推送遠端）"
+        github_status = {"enabled": True, "archived": True, "summary": f"✅ 已複製歸檔至 `{archived_path}` {push_note}"}
+    elif gh_cfg.get("enabled", False):
+        github_status = {"enabled": True, "archived": False, "summary": "⚠️ 已啟用但尚未複製歸檔"}
+    else:
+        github_status = {"enabled": False, "archived": False, "summary": "未啟用（config.json 中 integrations.github_archive.enabled = false）"}
+
+    uploads = {"blogger": blogger_status, "github_archive": github_status}
+
+    # Render Markdown report
+    md_lines = [
+        f"# 📦 任務成果報告：{stem}",
+        "",
+        "## 1. 📁 產出檔案存放位置",
+        f"- **輸出資料夾**：`{files['out_dir']}`",
+        f"- **校對字幕 (.srt)**：{'✅' if files['srt']['exists'] else '❌'} `{files['srt']['path']}`（{files['srt']['size_kb']} KB）",
+        f"- **全本順稿 (.txt)**：{'✅' if files['txt']['exists'] else '❌'} `{files['txt']['path']}`（{files['txt']['size_kb']} KB）",
+        f"- **全媒體戰情室 (.html)**：{'✅' if files['warroom_html']['exists'] else '❌'} `{files['warroom_html']['path']}`（{files['warroom_html']['size_kb']} KB）",
+    ]
+    if archived_path:
+        md_lines.append(f"- **歸檔副本 (.html)**：✅ `{archived_path}`（{files['archived_html']['size_kb']} KB）")
+
+    md_lines.extend([
+        "",
+        "## 2. ☁️ 上傳與整合同步狀態",
+        f"- **Google Blogger**：{blogger_status['summary']}",
+        f"- **GitHub 歸檔**：{github_status['summary']}",
+        "",
+        f"## 3. 🧩 戰情室七大區塊完成度（{len(completed_sections)}/7 完成）",
+    ])
+    for s in warroom_sections:
+        icon = "✅" if s["done"] else "⚠️"
+        md_lines.append(f"- {icon} **{s['name']}**：{s['detail']}")
+
+    if incomplete_sections:
+        md_lines.extend([
+            "",
+            "### ⚠️ 尚未完成項目彙整",
+            *[f"- {item}" for item in incomplete_sections],
+        ])
+    else:
+        md_lines.extend(["", "✨ **戰情室七大區塊已全數完成！**"])
+
+    return {
+        "files": files,
+        "uploads": uploads,
+        "warroom_sections": warroom_sections,
+        "completed_count": len(completed_sections),
+        "total_sections": len(warroom_sections),
+        "incomplete_sections": incomplete_sections,
+        "report_markdown": "\n".join(md_lines) + "\n",
     }
 
 
@@ -1027,6 +1251,28 @@ def run_assemble(
 
     archived_path = _archive_warroom_if_enabled(warroom_path, cfg, archive_name=archive_name)
 
+    report = _build_completion_report(
+        stem=stem,
+        out_dir=out_dir,
+        srt_path=Path(stage1_state["srt_path"]),
+        txt_path=Path(stage1_state["txt_path"]),
+        warroom_path=warroom_path,
+        titles_only_raw=titles_only_raw,
+        yt_desc_plain=yt_desc_plain,
+        yt_chapters_plain=yt_chapters_plain,
+        blog_html=blog_html_final,
+        seo_data=seo_data,
+        social_raw=agent_creative.get("social_md") or "",
+        visual_raw=agent_creative.get("visual_md") or "",
+        readable_txt=readable_full_txt,
+        srt_txt=srt_text,
+        cfg=cfg,
+        blogger_result=blogger_result,
+        archived_path=archived_path,
+    )
+    report_path = meta_dir / "completion_report.md"
+    report_path.write_text(report["report_markdown"], encoding="utf-8")
+
     print(f"🎉 [軌道 A：Agent 接手創作] 組裝完成！黃金三檔已儲存至：{out_dir}", flush=True)
     return {
         "stem": stem,
@@ -1041,4 +1287,6 @@ def run_assemble(
         "changed_count": stage1_state["changed_count"],
         "proofread_model": stage1_state["proofread_model"],
         "creative_model": "Agent (Track A)",
+        "completion_report_path": str(report_path),
+        "completion_report": report,
     }

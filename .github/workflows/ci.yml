@@ -1,0 +1,58 @@
+name: Cross-Platform Skill CI (macOS & Windows)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  verify-install-and-smoke-test:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS (Apple Silicon / mlx-whisper)
+            os: macos-latest
+            venv_python: .venv/bin/python
+          - name: Windows (x64 / faster-whisper)
+            os: windows-latest
+            venv_python: .venv\Scripts\python.exe
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compile-check all Python scripts
+        working-directory: skills/creator-transcribe
+        run: python -m py_compile scripts/setup.py scripts/run.py scripts/asr_engine.py scripts/subtitles.py scripts/ai_workbench.py scripts/warroom_html.py scripts/blogger_client.py
+
+      - name: Run cross-platform setup.py (create .venv & install platform ASR engine)
+        working-directory: skills/creator-transcribe
+        env:
+          PYTHONUTF8: "1"
+        run: python scripts/setup.py --init-config
+
+      - name: Run environment health check (--check)
+        working-directory: skills/creator-transcribe
+        env:
+          PYTHONUTF8: "1"
+        run: python scripts/setup.py --check
+
+      - name: Run end-to-end Track A smoke test (Stage 1 + Assemble + Completion Report)
+        working-directory: skills/creator-transcribe
+        env:
+          PYTHONUTF8: "1"
+        run: |
+          ${{ matrix.venv_python }} scripts/run.py examples/sample.srt --stage 1 --no-proofread --no-titles
+          ${{ matrix.venv_python }} -c "import json; from pathlib import Path; creative = {'best_title': '跨平台自動化測試標題：驗證戰情室與成果報告', 'blog_title': '跨平台自動化測試標題：驗證戰情室與成果報告', 'titles_only_raw': '🏆 推薦首選標題：跨平台自動化測試標題：驗證戰情室與成果報告', 'yt_desc_plain': '【📌 本集精華簡介】\n測試簡介\n\n【✨ 本集三大核心重點】\n▸ 重點一\n▸ 重點二\n▸ 重點三\n\n【⏱️ 時間軸章節快速跳轉】\n00:00 開場測試', 'yt_chapters_plain': '00:00 開場測試', 'body_html': '<div>📌 本集 30 秒精華導讀</div><h2>一、測試段落一</h2><p>內容一</p><hr><h2>二、測試段落二</h2><blockquote>核心金句</blockquote>', 'seo_data': {'seo_title': '測試標題', 'meta_description': '測試描述', 'slug': 'ci-test', 'labels': ['CI測試']}, 'social_md': '[FB_POST_START]\nFB 測試\n[FB_POST_END]\n[IG_POST_START]\nIG 測試\n[IG_POST_END]\n[LINE_POST_START]\nLINE 測試\n[LINE_POST_END]', 'visual_md': '\n'.join([f'[CAROUSEL_{i}_START]\n輪播{i}\n[CAROUSEL_{i}_END]' for i in range(1,5)] + [f'[REELS_{i}_START]\n【圖片文字與排版】\n「測試文字{i}」\n[REELS_{i}_END]' for i in range(1,6)] + ['[REELS_CAPTION_START]\n文案\n[REELS_CAPTION_END]', '[INFOGRAPHIC_ZH_START]\n中文圖表\n[INFOGRAPHIC_ZH_END]', '[INFOGRAPHIC_EN_START]\nEN chart\n[INFOGRAPHIC_EN_END]', '[YT_THUMB_START]\nYT封面\n[YT_THUMB_END]'])}; Path('output/sample/_meta/agent_creative.json').write_text(json.dumps(creative, ensure_ascii=False, indent=2), encoding='utf-8')"
+          ${{ matrix.venv_python }} scripts/run.py output/sample --stage assemble --skip-length-check
+          ${{ matrix.venv_python }} -c "from pathlib import Path; assert Path('output/sample/sample.srt').is_file(); assert Path('output/sample/sample.txt').is_file(); assert Path('output/sample/sample_全媒體創作戰情室.html').is_file(); rpt = Path('output/sample/_meta/completion_report.md'); assert rpt.is_file() and '戰情室七大區塊完成度（7/7 完成）' in rpt.read_text(encoding='utf-8'); print('✅ All deliverables & completion report verified!')"
