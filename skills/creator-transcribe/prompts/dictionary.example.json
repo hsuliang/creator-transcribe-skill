@@ -1,0 +1,25 @@
+{
+  "positive_terms": [
+    "ChatGPT",
+    "Gemini",
+    "NotebookLM",
+    "YouTube",
+    "Podcast",
+    "Reels"
+  ],
+  "negative_terms": [
+    "視頻",
+    "軟件",
+    "信息"
+  ],
+  "replace_rules": [
+    {
+      "original": "視頻",
+      "replacement": "影片"
+    },
+    {
+      "original": "軟件",
+      "replacement": "軟體"
+    }
+  ]
+}

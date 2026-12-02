@@ -1,0 +1,122 @@
+---
+name: creator-transcribe
+description: 跨平台（macOS & Windows）本機語音轉錄與全媒體創作戰情室 Agent。當使用者丟入本機影音檔（mp4/mov/mp3/m4a/wav）、YouTube 網址，或現成 SRT/VTT/TXT 字幕文稿，並要求轉錄、產出字幕、順稿或全媒體創作戰情室（標題、YT簡介時間軸、Blog專欄、社群貼文、視覺生圖提示詞與 Reels 剪輯指令）時觸發。
+---
+
+# Creator Transcribe — 跨平台語音轉錄與全媒體創作戰情室
+
+本 Skill 採**全相對路徑**與**跨平台設計**（macOS Apple Silicon 自動使用 `mlx-whisper`；Windows / Intel Mac / Linux 自動使用 `faster-whisper`），將影音、YouTube 或文稿轉化為「黃金三檔」：
+1. `{作品名稱}.srt`（鎖定時間碼的校對字幕）
+2. `{作品名稱}.txt`（保留原敘述脈絡、自然分段附小標的全本順稿）
+3. `{作品名稱}_全媒體創作戰情室.html`（含 9 組爆款標題、YT 簡介與時間軸、Blog 專欄、FB/IG/LINE 貼文、獨立拆卡視覺生圖提示詞、Reels FFmpeg 剪輯指令等）
+
+> **路徑約定**：以下所有指令皆以**本 `SKILL.md` 所在的資料夾**作為工作目錄（稱為 `SKILL_DIR`），嚴禁寫死任何個人絕對路徑。
+
+---
+
+## 雙軌創作模式
+
+* **軌道 A（預設 — 本機免費轉錄 ＋ 對話中的 Agent 親自創作，完全免外部 API Key）**：
+  執行 `scripts/run.py "<source>" --stage 1 --no-proofread --no-titles` 僅以本機 Whisper ＋ 規則清洗完成轉錄與時間碼鎖定（**完全不呼叫任何外部 API**）。後續的字幕錯字／專有名詞校對、自然分段順稿、9 組標題與全媒體創作，一律由**對話中的 Agent 親自完成**，最後執行 `scripts/run.py "<out_dir>" --stage assemble` 組裝戰情室。
+* **軌道 B（選配 — 呼叫 Gemini API 全自動產出）**：
+  僅當使用者明確要求使用「軌道 B / Gemini API」且已於 `SKILL_DIR/.env` 填入 `GEMINI_API_KEY` 時，執行 `scripts/run.py "<source>" --stage 1` 與 `--stage 2`。
+
+---
+
+## 執行流程
+
+### 第 1 步：環境防呆、自動安裝與品牌初始化（每次必檢）
+
+在執行任何轉錄任務前，Agent **必須先切換至 `SKILL_DIR`** 並依序檢查以下項目：
+
+1. **檢查 `.venv` 虛擬環境與套件（跨平台自動安裝）**：
+   - macOS / Linux 虛擬環境 Python 路徑：`./.venv/bin/python`
+   - Windows 虛擬環境 Python 路徑：`.\.venv\Scripts\python.exe`
+   - 若 `.venv` 不存在，或執行健康檢查失敗：
+     - macOS / Linux：`python3 scripts/setup.py --check`
+     - Windows：`py scripts/setup.py --check`（或 `python scripts/setup.py --check`）
+   - **自動安裝**：當發現缺少 `.venv` 或必要套件時，請主動告知使用者「偵測到尚未建立專屬虛擬環境，正在為你自動建立 `.venv` 並安裝對應作業系統的語音辨識套件（Apple Silicon 安裝 `mlx-whisper`，Windows／其他平台安裝 `faster-whisper`）」，並直接執行：
+     - macOS / Linux：`python3 scripts/setup.py`
+     - Windows：`py scripts/setup.py`（或 `python scripts/setup.py`）
+   - Windows 執行任何 Python 指令前，請設定環境變數 `PYTHONUTF8=1`（或在 PowerShell 設定 `$env:PYTHONUTF8=1`），避免中文與 Emoji 編碼錯誤。
+
+2. **檢查個人品牌設定檔 `config.json`（首次對話式設定精靈）**：
+   - 檢查 `SKILL_DIR/config.json` 是否存在。
+   - **若尚未建立**（只有 `config.example.json`）：
+     1. 先以自然語言友善詢問使用者 5 個簡短問題：
+        - 你的**品牌名稱**與**創作者稱呼**是什麼？
+        - 你希望文章與貼文呈現什麼**口吻風格**？（例如：溫暖實戰、專業俐落、輕鬆幽默）
+        - 產出檔案預設存放在哪裡？（預設直接存在 `./output`，或由你指定資料夾）
+        - 生圖提示詞中，是否有常用的**主角／吉祥物／Logo `@代號`**？（沒有可直接跳過，預設不加 Logo）
+        - 是否要啟用選配的 **Google Blogger 自動推草稿** 或 **GitHub 歸檔資料夾**？（預設皆關閉）
+     2. 依使用者回覆，以 `config.example.json` 為底本建立合法的 `SKILL_DIR/config.json`（同時若 `prompts/dictionary.json`、`prompts/series_cta.json` 不存在，可從對應 `.example.json` 複製一份）。
+   - 若使用者說「先用預設值直接跑」，則直接執行 `scripts/setup.py --init-config`（或複製 `config.example.json` 為 `config.json`）即可開始。
+
+3. **讀取 `config.json`**：
+   - 讀取 `brand`（口吻、品牌名、Logo／角色代號）、`paths`（`output_dir`、`inbox_dir`）、`integrations`（`blogger.enabled`、`github_archive.enabled`），作為後續創作與交付的依據。
+
+---
+
+### 第 2 步：解析使用者輸入與收件匣
+
+- **輸入來源（`source`）**：本機音訊／影片檔、YouTube 網址，或現成 `.srt`/`.vtt`/`.txt`/`.md`。
+- **待處理收件匣**：若使用者只提檔名或說「處理收件匣裡的檔案」，自動檢查 `config.json` 中 `paths.inbox_dir`（預設 `./inbox`）。
+- **常用覆寫參數**：
+  - 引擎與模型：`--engine auto|mlx|faster-whisper`、`--model auto|large-v3|large-v3-turbo|medium|small`、`--language zh`
+  - 模組開關：`--only-srt`、`--no-blog`、`--no-social`、`--no-visual`
+  - 視覺與品牌：`--speaker-ref`、`--mascot-ref`、`--logo-ref`、`--no-logo`、`--visual-style`
+  - 整合與輸出：`--yt-url`、`--series`、`--ep`、`--cta`、`--enable-blogger`、`--no-blogger`、`--blogger-publish`、`--archive-name`、`--out`
+
+---
+
+### 第 3 步：執行第一階段（本機轉錄 ＋ 校對順稿 ＋ 9 組標題）
+
+- **軌道 A（預設，免 API Key）**：
+  1. 執行本機轉錄：
+     - macOS / Linux：`./.venv/bin/python scripts/run.py "<source>" --stage 1 --no-proofread --no-titles [參數]`
+     - Windows：`.\.venv\Scripts\python.exe scripts/run.py "<source>" --stage 1 --no-proofread --no-titles [參數]`
+  2. 讀取產出資料夾中的 `_meta/stage1_state.json`、`prompts/dictionary.json`（若無則讀 `dictionary.example.json`）與 `prompts/titles.txt`。
+  3. 由 **Agent 親自校對字幕錯別字與專有名詞**（撰寫小腳本回寫 `.srt` 與 `stage1_state.json` 中的 `final_cues` 與 `srt_text`，**嚴格鎖定時間碼不跑位**）。
+  4. 依 `prompts/manuscript.txt` 產出自然分段附小標的 `{作品名稱}.txt`（同步更新 `stage1_state.json` 的 `readable_full_txt`）。
+  5. 依 `prompts/titles.txt` 產出 3 大方案共 9 組標題，呈現給使用者挑選。
+  6. 同時簡短詢問（若使用者尚未提供）：
+     - 本集是否有要嵌入 Blog 的 **YouTube 網址**？（沒有可回「無」）
+     - 視覺生圖提示詞是否要指定主角的 **`@代號`**？（沒有則依逐字稿特徵描述）
+
+- **軌道 B（僅當使用者指定 API 模式）**：
+  - 執行 `scripts/run.py "<source>" --stage 1 [參數]`，完成後列出 `STAGE1_TITLES_JSON` 的 9 組標題。
+
+---
+
+### 第 4 步：執行第二階段（全媒體創作 ＋ 戰情室組裝與交付）
+
+- **軌道 A（預設）**：
+  1. 讀取 `config.json`（特別是 `brand` 區塊）、`{作品名稱}.txt`、`_meta/stage1_state.json` 的帶時間碼字幕，以及 `prompts/` 下的 `yt_desc.txt`、`blog.txt`、`social.txt`、`visual.txt` 與 `series_cta.json`（或 `.example.json`）。
+  2. 嚴格依照提示詞規格與 `brand` 設定產出完整內容，寫入 `{out_dir}/_meta/agent_creative.json`，包含欄位：
+     - `best_title`、`blog_title`、`series_key`、`custom_cta_html`
+     - `titles_only_raw`（完整 9 組標題）
+     - `yt_desc_plain`、`yt_chapters_plain`
+     - `body_html`（深度專欄，含開頭 30 秒精華導讀卡片、4~6 個 `<h2>` 與 `<hr>`、2 處齊左粗體不斜體 `<blockquote>`、文末重點回顧 `<table>`）
+     - `seo_data`（`seo_title`、`meta_description`、`slug`、`labels`、`core_keywords`、`long_tail_keywords`）
+     - `social_md`（須含 `[FB_POST_START]`、`[IG_POST_START]`、`[LINE_POST_START]` 拆卡標籤）
+     - `visual_md`（須含 `[CAROUSEL_1_START]..[CAROUSEL_4_END]`、`[REELS_1_START]..[REELS_5_END]`、`[REELS_CAPTION_START]`、`[INFOGRAPHIC_ZH_START]`、`[INFOGRAPHIC_EN_START]`、`[YT_THUMB_START]` 拆卡標籤；除非使用者指定或 `brand.include_logo_by_default` 為 `true`，預設不加 Logo）
+  3. 執行組裝：
+     - macOS / Linux：`./.venv/bin/python scripts/run.py "<out_dir>" --stage assemble [--yt-url "<YT網址>"] [參數]`
+     - Windows：`.\.venv\Scripts\python.exe scripts/run.py "<out_dir>" --stage assemble [--yt-url "<YT網址>"] [參數]`
+
+- **軌道 B**：
+  - 執行 `scripts/run.py "<out_dir>" --stage 2 --title "<定案標題>" [參數]`。
+
+---
+
+### 第 5 步：結案回報與選配整合檢查
+
+1. 讀取 `SUMMARY_JSON`，回報「黃金三檔」（`.srt`、`.txt`、`_全媒體創作戰情室.html`）的檔案路徑。
+2. **Blogger 狀態回報（選配）**：
+   - 若 `config.json` 的 `integrations.blogger.enabled` 為 `true`（或使用者傳入 `--enable-blogger`），明確回報推送結果（草稿／發布狀態與連結，或失敗原因）。
+   - 若為 `false`，不推送並簡要註記「Blogger 自動推送目前為關閉狀態」。
+3. **GitHub 歸檔（選配）**：
+   - 僅當 `config.json` 的 `integrations.github_archive.enabled` 為 `true` 時執行：
+     - 確認戰情室已複製到 `integrations.github_archive.archive_dir`（若未指定檔名，詢問使用者歸檔檔名）。
+     - 若 `integrations.github_archive.auto_push` 為 `true`，於使用者確認後執行 `git add` / `git commit` / `git push`。
+   - 若 `integrations.github_archive.enabled` 為 `false`（預設），則完全略過 Git 操作。

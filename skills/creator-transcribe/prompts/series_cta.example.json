@@ -1,0 +1,18 @@
+{
+  "podcast": {
+    "series_name": "我的 Podcast 系列",
+    "series_prefix": "Podcast {ep} ",
+    "match_keywords": ["Podcast", "EP"],
+    "description": "訪談或單口 Podcast 節目系列",
+    "base_tags": ["Podcast", "創作者筆記"],
+    "cta_html": "<h2>🎧 訂閱收聽更多集數</h2>\n<p>喜歡這集的內容嗎？歡迎在 Apple Podcasts / Spotify / YouTube 訂閱我們，並留言告訴我們你想聽的主題！</p>"
+  },
+  "course": {
+    "series_name": "線上課程筆記",
+    "series_prefix": "【課程筆記】",
+    "match_keywords": ["課程", "研習", "講座"],
+    "description": "教學課程、工作坊或專題講座整理",
+    "base_tags": ["課程筆記", "實戰教學"],
+    "cta_html": "<h2>📚 延伸閱讀與資源</h2>\n<p>歡迎收藏這篇筆記，並分享給同樣有需要的夥伴！</p>"
+  }
+}

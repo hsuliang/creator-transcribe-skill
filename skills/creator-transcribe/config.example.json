@@ -1,0 +1,67 @@
+{
+  "brand": {
+    "brand_name": "我的創作者品牌",
+    "blog_name": "我的個人部落格",
+    "blog_url": "https://example.com",
+    "host_name": "主持人／創作者",
+    "tone_and_voice": "溫暖、實戰、說人話、具啟發性的繁體中文分享口吻",
+    "target_audience": "對本主題有興趣的讀者與實務工作者",
+    "default_hashtag": "#我的品牌",
+    "fb_header_template": "【{series_label}】精華筆記來囉～",
+    "fb_engagement_line": "",
+    "fb_cta_line": "👉 歡迎閱讀完整專欄文章，或留言分享你的想法！",
+    "default_speaker_ref": "",
+    "mascot_ref": "",
+    "mascot_desc": "",
+    "logo_ref": "",
+    "include_logo_by_default": false,
+    "subtitle_watermark": "",
+    "default_cta_html": "<h2>📌 喜歡今天的分享嗎？</h2>\n<p>歡迎追蹤我們的頻道與專欄，一起探索更多實用工具與實戰心法！</p>"
+  },
+  "paths": {
+    "output_dir": "./output",
+    "inbox_dir": "./inbox"
+  },
+  "asr": {
+    "engine": "auto",
+    "whisper_model": "auto",
+    "language": "zh",
+    "max_subtitle_chars": 22,
+    "max_subtitle_seconds": 6.0,
+    "auto_split": true,
+    "auto_punctuation": false,
+    "intro_music_seconds": 0
+  },
+  "creative": {
+    "default_track": "agent",
+    "proofread_model": "gemini-2.5-flash-lite",
+    "creative_model": "gemini-2.5-flash",
+    "api_safe_interval_seconds": 6,
+    "enable_ai_proofread": true,
+    "smart_punctuation": true,
+    "remove_filler_words": true,
+    "generate_titles_and_chapters": true,
+    "generate_blog_post": true,
+    "generate_social_posts": true,
+    "generate_visual_prompts": true,
+    "blog_series_template": "自動偵測",
+    "blog_pov": "第一人稱（講者「我」溫暖現身說法 — 推薦）",
+    "blog_length": "約 2500 字（深度完整專欄）",
+    "blog_h2_style": "雙段式痛點／亮點標題（預設）",
+    "blog_include_summary_table": true,
+    "social_hook_style": "自動選擇最適鉤子",
+    "visual_character_desc": "當集講師／來賓（若無參考照片則依逐字稿特徵描述）",
+    "visual_style_preset": "自動智慧匹配（依內容主題推薦）"
+  },
+  "integrations": {
+    "blogger": {
+      "enabled": false,
+      "draft": true
+    },
+    "github_archive": {
+      "enabled": false,
+      "archive_dir": "./archive",
+      "auto_push": false
+    }
+  }
+}

@@ -1,0 +1,31 @@
+# Python & Virtual Environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Secrets & Personal Configuration (NEVER commit!)
+.env
+.blogger_auth.json
+**/config.json
+**/prompts/dictionary.json
+**/prompts/series_cta.json
+
+# Runtime Outputs & Working Files
+output/
+inbox/
+work/
+**/output/
+**/inbox/
+**/work/
+*.srt
+!**/examples/*.srt
+
+# OS & Editor Artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+.vscode/
+.idea/

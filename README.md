@@ -1,0 +1,194 @@
+# 🎙️ Creator Transcribe Skill
+
+**跨平台（macOS & Windows）本機語音轉錄與全媒體創作戰情室 AI Agent Skill**
+
+丟入一個本機影音檔（`mp4` / `mov` / `mp3` / `m4a` / `wav`）、YouTube 網址，或是現成字幕文稿（`srt` / `vtt` / `txt`），AI Agent 就能幫你在**本機免費完成高精度語音辨識**，並產出可直接發布的「黃金三檔」：
+
+1. **`{作品名稱}.srt`** — 鎖定毫秒級時間碼的繁體中文校對字幕
+2. **`{作品名稱}.txt`** — 保留原敘述脈絡、自然分段附小標的全本順稿
+3. **`{作品名稱}_全媒體創作戰情室.html`** — 互動式單頁戰情室（皆附一鍵複製按鈕）：
+   - 🔥 9 組爆款標題建議（3 大策略方案）
+   - 🎬 YouTube / Podcast 純文字簡介與 `00:00` 時間軸章節
+   - ✍️ 深度 Blog 專欄 HTML 與完整 SEO 欄位
+   - 📱 Facebook / Instagram / LINE 三平台純文字社群貼文
+   - 🎨 4 張 1:1 輪播圖 ＋ 5 張 9:16 Reels 分鏡 ＋ 資訊圖表 ＋ YT 封面生圖提示詞
+   - 🎬 Reels 圖片轉影片 FFmpeg 自動剪輯指令（依圖面字數精算停留秒數）
+
+---
+
+## ✨ 核心特色
+
+- **完全免外部 API Key 即可使用（軌道 A 預設）**：本機免費跑 Whisper 語音轉錄，文字校對與全媒體創作由你對話中的 AI Agent 親自完成！
+- **macOS & Windows 雙平台自動適配**：
+  - **Apple Silicon Mac (M1–M4)**：自動安裝並啟用 `mlx-whisper`（Metal GPU 極速加速）
+  - **Windows / Intel Mac / Linux**：自動安裝並啟用 `faster-whisper`（有 NVIDIA 顯卡自動開 CUDA，無顯卡自動使用 CPU `int8`）
+- **自包含、全相對路徑**：所有腳本、提示詞與設定範本都在 `skills/creator-transcribe/` 內，整包安裝即可在任何專案呼叫。
+- **內建「品牌設定區」**：只需修改 `config.json`，就能自訂你的品牌名稱、口吻風格、Logo／角色 `@代號`，並自由開關 Google Blogger 或 GitHub 歸檔。
+- **隱私與安全設計**：所有個人設定、詞庫與金鑰皆排除於 Git 之外，未來更新 Skill 程式碼不會覆蓋你的個人設定。
+
+---
+
+## 🚀 安裝方式一：讓你的 AI Agent 自動安裝（最推薦！）
+
+你完全不需要自己敲指令！只要把下面的訊息複製貼給你的 AI Agent（支援 **Antigravity、Claude Code、Cursor、Gemini CLI、Windsurf** 等）：
+
+```text
+請讀取這個 GitHub Repo：https://github.com/hsuliang/creator-transcribe-skill
+請依照 README.md 中的「給 AI Agent 的自動安裝 SOP」，幫我把裡面的 creator-transcribe Skill 安裝到我的本機環境、建立 Python 虛擬環境並安裝套件，最後引導我完成品牌設定（config.json）。
+```
+
+---
+
+## 🤖 給 AI Agent 的自動安裝 SOP（Agent 讀取用）
+
+> 若你是協助使用者安裝此 Skill 的 AI Agent，請依序執行以下步驟：
+
+1. **決定目標安裝位置（擇一）**：
+   - **Antigravity 全域 Skill（推薦，所有工作區通用）**：
+     - macOS / Linux：`~/.gemini/antigravity/skills/creator-transcribe`
+     - Windows：`%USERPROFILE%\.gemini\antigravity\skills\creator-transcribe`
+   - **專案層級 Skill（僅限目前工作區）**：`<workspace>/.agent/skills/creator-transcribe`
+   - **Claude Code 全域 Skill**：`~/.claude/skills/creator-transcribe`
+2. **取得 Skill 檔案**：
+   - 將本 Repo 中的 `skills/creator-transcribe/` 整個資料夾複製（或下載）至上述目標路徑，確保目標資料夾內直接包含 `SKILL.md`、`scripts/`、`prompts/`、`config.example.json`。
+3. **執行跨平台環境安裝腳本**：
+   - 切換工作目錄至已安裝的 `creator-transcribe` 資料夾，執行：
+     - macOS / Linux：`python3 scripts/setup.py`
+     - Windows（PowerShell）：`$env:PYTHONUTF8=1; py scripts/setup.py`（若無 `py` 則改用 `python scripts/setup.py`）
+   - 此腳本會自動建立 `.venv`、依作業系統安裝 `mlx-whisper` 或 `faster-whisper`，以及 `opencc`、`yt-dlp`、`imageio-ffmpeg`，並輸出健康檢查報告。
+4. **引導使用者完成品牌設定**：
+   - 檢查目標資料夾內是否已有 `config.json`。若無，請以自然語言詢問使用者 4～5 個簡單問題（品牌名稱、創作者稱呼、文章口吻、預設輸出資料夾、是否有視覺 `@代號` 或要啟用 Blogger／GitHub 歸檔），再依 `config.example.json` 結構為使用者寫入合法的 `config.json`（若使用者想先用預設值，直接執行 `scripts/setup.py --init-config`）。
+5. **執行 10 秒煙霧測試確認安裝成功**：
+   - macOS / Linux：`./.venv/bin/python scripts/run.py examples/sample.srt --stage 1 --no-proofread --no-titles --only-srt`
+   - Windows：`.\.venv\Scripts\python.exe scripts/run.py examples/sample.srt --stage 1 --no-proofread --no-titles --only-srt`
+   - 確認成功產出 `./output/sample/sample.srt` 與 `sample.txt`，即代表安裝 100% 完成！
+
+---
+
+## 🛠️ 安裝方式二：手動安裝（macOS / Windows）
+
+### 前置需求
+- **Python 3.10 以上**（macOS 建議透過 Homebrew 或 python.org 安裝；Windows 建議透過 Microsoft Store 或 python.org 安裝並勾選 *Add Python to PATH*）
+- *(選配推薦)* 系統版 **FFmpeg**（內建已附 `imageio-ffmpeg` 備援，若需使用 Reels 影片剪輯或最佳效能，建議安裝系統版）：
+  - **macOS**：`brew install ffmpeg`
+  - **Windows**：`winget install Gyan.FFmpeg`
+
+### 步驟
+
+1. **下載本 Repo**
+   ```bash
+   git clone https://github.com/hsuliang/creator-transcribe-skill.git
+   ```
+
+2. **將 Skill 放到你的 AI 工具資料夾**（以 Antigravity 全域 Skill 為例）
+   - **macOS / Linux**：
+     ```bash
+     mkdir -p ~/.gemini/antigravity/skills
+     cp -R creator-transcribe-skill/skills/creator-transcribe ~/.gemini/antigravity/skills/
+     cd ~/.gemini/antigravity/skills/creator-transcribe
+     python3 scripts/setup.py --init-config
+     ```
+   - **Windows (PowerShell)**：
+     ```powershell
+     New-Item -ItemType Directory -Force "$env:USERPROFILE\.gemini\antigravity\skills"
+     Copy-Item -Recurse "creator-transcribe-skill\skills\creator-transcribe" "$env:USERPROFILE\.gemini\antigravity\skills\"
+     Set-Location "$env:USERPROFILE\.gemini\antigravity\skills\creator-transcribe"
+     $env:PYTHONUTF8=1
+     py scripts/setup.py --init-config
+     ```
+
+3. **驗證環境健康狀態**
+   - macOS / Linux：`python3 scripts/setup.py --check`
+   - Windows：`py scripts/setup.py --check`
+
+---
+
+## 🎨 品牌設定區（`config.json`）說明
+
+編輯 `config.json` 即可打造專屬於你的全媒體創作風格：
+
+```json
+{
+  "brand": {
+    "brand_name": "你的品牌名稱",
+    "blog_name": "你的部落格名稱",
+    "blog_url": "https://your-blog.com",
+    "host_name": "主持人或創作者稱呼",
+    "tone_and_voice": "溫暖、實戰、說人話的繁體中文分享口吻",
+    "target_audience": "你的目標讀者族群",
+    "default_hashtag": "#你的品牌標籤",
+    "fb_header_template": "【{series_label}】精華筆記來囉～",
+    "fb_engagement_line": "",
+    "fb_cta_line": "👉 歡迎閱讀完整專欄文章，或留言分享你的想法！",
+    "default_speaker_ref": "",
+    "mascot_ref": "",
+    "mascot_desc": "",
+    "logo_ref": "",
+    "include_logo_by_default": false,
+    "subtitle_watermark": "",
+    "default_cta_html": "<h2>📌 喜歡今天的分享嗎？</h2><p>歡迎訂閱追蹤！</p>"
+  },
+  "paths": {
+    "output_dir": "./output",
+    "inbox_dir": "./inbox"
+  },
+  "asr": {
+    "engine": "auto",
+    "whisper_model": "auto"
+  },
+  "integrations": {
+    "blogger": {
+      "enabled": false,
+      "draft": true
+    },
+    "github_archive": {
+      "enabled": false,
+      "archive_dir": "./archive",
+      "auto_push": false
+    }
+  }
+}
+```
+
+### 進階自訂（全部選配）
+- **專有名詞詞庫**：編輯 `prompts/dictionary.json`（從 `dictionary.example.json` 複製），加入你領域常見的專有名詞與固定錯字替換規則。
+- **多系列 CTA 範本**：編輯 `prompts/series_cta.json`（從 `series_cta.example.json` 複製），為不同節目或課程系列設定專屬結尾 CTA 與文章標籤。
+
+---
+
+## 🔌 選配整合功能
+
+### 1. Google Blogger 自動推送草稿（預設關閉）
+1. 在 Google Cloud Console 建立 OAuth 2.0 桌面應用程式憑證並啟用 Blogger API v3。
+2. 複製 `.blogger_auth.example.json` 為 `.blogger_auth.json`，填入 `client_id` 與 `client_secret`。
+3. 執行瀏覽器授權：
+   - macOS / Linux：`./.venv/bin/python scripts/blogger_client.py --login`
+   - Windows：`.\.venv\Scripts\python.exe scripts/blogger_client.py --login`
+4. 將 `config.json` 的 `integrations.blogger.enabled` 改為 `true`。
+
+### 2. GitHub 戰情室歸檔（預設關閉）
+若你想將每次產出的 `_全媒體創作戰情室.html` 集中備份到指定資料夾（例如搭配 GitHub Pages 瀏覽）：
+- 將 `config.json` 的 `integrations.github_archive.enabled` 改為 `true`，並設定 `archive_dir`（相對或絕對路徑皆可）。
+- 若希望 Agent 協助詢問檔名並自動 push，可將 `auto_push` 設為 `true`。
+
+### 3. 軌道 B：使用 Gemini API 自動批次創作（預設關閉）
+若不想由對話中的 Agent 逐一創作，改由腳本呼叫 Gemini API 一次跑完：
+1. 複製 `.env.example` 為 `.env`，填入 `GEMINI_API_KEY`。
+2. 執行指令時告知 Agent「請用軌道 B（Gemini API 模式）處理這支影片」。
+
+---
+
+## ❓ 常見問題排解
+
+- **第一次轉錄影片為什麼等比較久？**
+  首次執行語音辨識時，會自動從 Hugging Face 下載 Whisper 模型（約 1.5GB～3GB），下載完會快取在本機，之後就會非常快。
+- **Windows 沒有獨顯跑 `large-v3` 太慢怎麼辦？**
+  本工具在 `asr.whisper_model: "auto"` 時，純 CPU 電腦會自動選用速度與精準度平衡的 `medium` 模型；若想更快，可於 `config.json` 改為 `"small"`。
+- **Windows 終端機顯示中文亂碼或 `UnicodeEncodeError`？**
+  腳本已內建 UTF-8 強制編碼；若在舊版 PowerShell 仍遇異常，請先執行 `$env:PYTHONUTF8=1`。
+
+---
+
+## 📄 授權條款
+
+本專案採用 [MIT License](LICENSE) 開源授權，歡迎自由使用、改作與分享。
