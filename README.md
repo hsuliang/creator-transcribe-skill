@@ -20,7 +20,7 @@
 
 ## ✨ 核心特色
 
-- **完全免外部 API Key 即可使用（軌道 A 預設）**：本機免費跑 Whisper 語音轉錄，文字校對與全媒體創作由你對話中的 AI Agent 親自完成！
+- **完全免外部 API Key 即可使用（預設）**：本機免費跑 Whisper 語音轉錄，文字校對與全媒體創作由你對話中的 AI Agent 親自完成！
 - **macOS & Windows 雙平台自動適配**：
   - **Apple Silicon Mac (M1–M4)**：自動安裝並啟用 `mlx-whisper`（Metal GPU 極速加速）
   - **Windows / Intel Mac / Linux**：自動安裝並啟用 `faster-whisper`（有 NVIDIA 顯卡自動開 CUDA，無顯卡自動使用 CPU `int8`）
