@@ -324,6 +324,58 @@ def _resolve_fb_brand_meta(cfg: dict, detected_series_name: str) -> tuple[str, s
     return header_line, engagement_line, cta_line, default_hash
 
 
+def _build_seo_geo_jsonld(
+    *,
+    post_title: str,
+    seo_data: dict,
+    author_name: str = "",
+    publisher_name: str = "",
+    publisher_url: str = "",
+) -> str:
+    """Build valid Schema.org Article + FAQPage JSON-LD script tag for SEO & GEO."""
+    seo = seo_data or {}
+    desc = (seo.get("meta_description") or seo.get("tldr_summary") or "").strip()
+    keywords_raw = (seo.get("core_keywords") or []) + (seo.get("long_tail_keywords") or []) + (seo.get("labels") or [])
+    keywords = list(dict.fromkeys(str(k).strip() for k in keywords_raw if str(k).strip()))
+
+    article_obj: dict = {
+        "@type": "Article",
+        "headline": post_title or seo.get("seo_title") or "",
+        "description": desc,
+        "inLanguage": "zh-TW",
+        "author": {"@type": "Person", "name": author_name or publisher_name or "Creator"},
+        "publisher": {"@type": "Organization", "name": publisher_name or author_name or "Blog"},
+    }
+    if publisher_url and publisher_url != "https://example.com":
+        article_obj["publisher"]["url"] = publisher_url
+    if keywords:
+        article_obj["keywords"] = ", ".join(keywords[:12])
+
+    graph: list[dict] = [article_obj]
+
+    faq_items = seo.get("faq_items") or []
+    main_entity = []
+    for item in faq_items:
+        if isinstance(item, dict):
+            q = str(item.get("q") or item.get("question") or "").strip()
+            a = str(item.get("a") or item.get("answer") or "").strip()
+            if q and a:
+                main_entity.append({
+                    "@type": "Question",
+                    "name": q,
+                    "acceptedAnswer": {"@type": "Answer", "text": a},
+                })
+    if main_entity:
+        graph.append({
+            "@type": "FAQPage",
+            "mainEntity": main_entity,
+        })
+
+    payload = {"@context": "https://schema.org", "@graph": graph}
+    json_str = json.dumps(payload, ensure_ascii=False, indent=2)
+    return f'<script type="application/ld+json">\n{json_str}\n</script>'
+
+
 def _normalize_blog_blockquotes(html_str: str) -> str:
     """Force all <blockquote> elements to be left-aligned, non-italic, and bold."""
     if not html_str:
@@ -781,7 +833,17 @@ def run_stage2(
             if job_yt_id
             else ""
         )
-        blog_html_final = f"{yt_iframe_html}{body_html}\n<hr>\n{cta_html}\n"
+        jsonld_script = _build_seo_geo_jsonld(
+            post_title=final_post_title,
+            seo_data=seo_data,
+            author_name=brand.get("host_name") or brand.get("brand_name") or "",
+            publisher_name=brand.get("blog_name") or brand.get("brand_name") or "",
+            publisher_url=brand.get("blog_url") or "",
+        )
+        seo_data["jsonld_script"] = jsonld_script
+        embed_jsonld = bool(_get_creative(cfg).get("blog_embed_jsonld", True))
+        jsonld_tail = f"\n{jsonld_script}\n" if embed_jsonld else ""
+        blog_html_final = f"{yt_iframe_html}{body_html}\n<hr>\n{cta_html}\n{jsonld_tail}"
         (meta_dir / "blog_post.html").write_text(blog_html_final, encoding="utf-8")
         (meta_dir / "blog_seo_meta.json").write_text(
             json.dumps({"post_title": final_post_title, "labels": merged_labels, "seo_data": seo_data}, ensure_ascii=False, indent=2),
@@ -956,14 +1018,18 @@ def _build_completion_report(
         "detail": f"已完成簡介與 {chap_count} 個時間軸章節" if (yt_desc_plain or "").strip() else "未產出或已關閉",
     }
 
-    # 3. Blog & SEO
+    # 3. Blog & SEO / GEO
     blog_plain_len = len(re.sub(r"<[^>]+>", "", blog_html or "").strip())
     seo_ok = all(bool((seo_data or {}).get(k)) for k in ("seo_title", "meta_description", "slug", "labels"))
+    has_faq = ("常見問題" in (blog_html or "")) or ("FAQ" in (blog_html or "").upper()) or bool((seo_data or {}).get("faq_items"))
+    has_jsonld = bool((seo_data or {}).get("jsonld_script"))
+    faq_cnt = len((seo_data or {}).get("faq_items") or [])
+    geo_note = f"FAQ：{'✅ ' + str(faq_cnt) + ' 題' if faq_cnt else ('✅ 有' if has_faq else '⚠️ 未含')}｜JSON-LD：{'✅' if has_jsonld else '⚠️'}"
     sec_blog = {
-        "name": "三、深度 Blog 專欄與 SEO",
+        "name": "三、深度 Blog 專欄與 SEO / GEO",
         "done": bool(blog_plain_len > 0),
         "detail": (
-            f"已完成專欄（純文字約 {blog_plain_len} 字）｜SEO 欄位：{'完整' if seo_ok else '部分缺少'}"
+            f"已完成專欄（純文字約 {blog_plain_len} 字）｜SEO 欄位：{'完整' if seo_ok else '部分缺少'}｜{geo_note}"
             if blog_plain_len > 0
             else "未產出或已關閉"
         ),
@@ -1205,7 +1271,17 @@ def run_assemble(
             if job_yt_id
             else ""
         )
-        blog_html_final = f"{yt_iframe_html}{body_html}\n<hr>\n{cta_html}\n"
+        jsonld_script = _build_seo_geo_jsonld(
+            post_title=final_post_title,
+            seo_data=seo_data,
+            author_name=brand.get("host_name") or brand.get("brand_name") or "",
+            publisher_name=brand.get("blog_name") or brand.get("brand_name") or "",
+            publisher_url=brand.get("blog_url") or "",
+        )
+        seo_data["jsonld_script"] = jsonld_script
+        embed_jsonld = bool(_get_creative(cfg).get("blog_embed_jsonld", True))
+        jsonld_tail = f"\n{jsonld_script}\n" if embed_jsonld else ""
+        blog_html_final = f"{yt_iframe_html}{body_html}\n<hr>\n{cta_html}\n{jsonld_tail}"
         (meta_dir / "blog_post.html").write_text(blog_html_final, encoding="utf-8")
         (meta_dir / "blog_seo_meta.json").write_text(
             json.dumps({"post_title": final_post_title, "labels": merged_labels, "seo_data": seo_data}, ensure_ascii=False, indent=2),

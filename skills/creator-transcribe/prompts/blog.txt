@@ -5,18 +5,22 @@
 【嚴格輸出結構要求】
 請依序輸出兩個區塊，使用 `[BLOG_HTML_START]` 與 `[BLOG_HTML_END]` 包裝 HTML 正文，並使用 `[SEO_JSON_START]` 與 `[SEO_JSON_END]` 包裝 SEO JSON 資料：
 
-1. 在 `[BLOG_HTML_START] ... [BLOG_HTML_END]` 中（純 HTML，不要放入 ```html 標籤，不要包含 `<h1>` 或 YouTube `<iframe>` 或文末追蹤 CTA，這些會由系統自動組裝）：
+1. 在 `[BLOG_HTML_START] ... [BLOG_HTML_END]` 中（純 HTML，不要放入 ```html 標籤，不要包含 `<h1>` 或 YouTube `<iframe>` 或文末追蹤 CTA 或 `<script>` JSON-LD，這些會由系統自動組裝）：
    - **敘事視角與字數**：{pov_rule} 全文長度目標為【{blog_length}】，必須完整保留講者的實質案例、步驟與深度觀點。
    - **開頭導讀卡片**：文章最開頭請先放一張「📌 本集 30 秒精華導讀」HTML 卡片：
      `<div style="background:#f4fbfa; border:1px solid #b2dfdb; border-left:5px solid #00897b; border-radius:8px; padding:16px 20px; margin:16px 0 24px 0; color:#263238; line-height:1.75;">`
      內含 `<b>📌 本集 30 秒精華導讀</b>`、3 點核心收穫條列（`<ul><li>...</li></ul>`）{chapters_intro_clause}，最後關閉 `</div>`。
    - **段落標題 (`<h2>`) 與分隔線 (`<hr>`)**：全篇規劃 4~6 個 `<h2>` 主題段落，{h2_rule} 每個 `<h2>` 區塊之間請加上 `<hr>`。
+   - **GEO 答案前置與獨立可引用原則（讓 AI 搜尋優先引用）**：
+     - 每個 `<h2>` 下的**第一段前 1～2 句**，請先給出明確、精準、可直接被 AI 摘錄的核心結論或定義，接著再展開故事與實戰細節。
+     - 段落中請明確寫出主詞、工具名與專有名詞（避免只寫「這個方法」、「如上所述」），讓單一段落被 AI 切片擷取時也能獨立讀懂；同時凸顯講者第一手實戰經驗與具體步驟（E-E-A-T）。
    - **高易讀短段落 (`<p>`)**：每個 `<p style="color:#263238; font-size:16px; line-height:1.85; margin:14px 0;">` 控制在 **120~160 字以內**（長段落自然拆分為 2~3 個 `<p>`），核心關鍵字以 `<strong>` 加粗。
    - **💬 核心金句引言框 (`<blockquote>`)**：在文中挑選 2 處最打動人心的金句，使用齊左粗體不斜體樣式呈現：
      `<blockquote style="background:#fff8e1; border-left:5px solid #ffb300; padding:14px 18px; margin:18px 0; border-radius:6px; color:#4e342e; font-size:16px; font-weight:bold; text-align:left; font-style:normal;">💬 「金句內容...」</blockquote>`
    - **實戰步驟微清單 (`<ul><li>`)**：當講到具體階段、步驟或多項技巧時，搭配 `<ul style="color:#263238; font-size:16px; line-height:1.8;"><li><strong>階段名稱</strong>：說明...</li></ul>`。
    - **文末重點回顧表格**：{table_rule}
+   - **❓ 常見問題 FAQ（SEO & GEO 必備）**：在重點回顧表格之後，加上 `<hr>` 與 `<h2>❓ 常見問題（FAQ）</h2>`，從逐字稿提煉 **3～5 個**讀者最常拿去問 Google 或 ChatGPT 的真實問題，每題使用 `<h3 style="color:#004d40; font-size:17px; margin:16px 0 6px 0;">Q：問題內容？</h3>` 搭配 `<p style="color:#263238; font-size:16px; line-height:1.8; margin:0 0 12px 0;">2～3 句精準、獨立可引用的直接解答。</p>`。
 
-2. 在 `[SEO_JSON_START] ... [SEO_JSON_END]` 中，輸出合法的 JSON 物件：
-   `{"post_title": "吸睛部落格文章標題", "seo_title": "SEO搜尋標題(<=60字)", "meta_description": "搜尋描述(120~150字)", "slug": "english-url-slug", "labels": ["標籤1", "標籤2", "標籤3", "標籤4", "標籤5"], "core_keywords": ["核心詞1", "核心詞2", "核心詞3"], "long_tail_keywords": ["長尾詞1", "長尾詞2", "長尾詞3"]}`
+2. 在 `[SEO_JSON_START] ... [SEO_JSON_END]` 中，輸出合法的 JSON 物件（`faq_items` 須與文中 FAQ 內容完全一致，供系統自動組裝 Schema.org JSON-LD）：
+   `{"post_title": "吸睛部落格文章標題", "seo_title": "SEO搜尋標題(<=60字)", "meta_description": "搜尋描述(120~150字)", "tldr_summary": "一句話精準結論摘要(50~80字，適合AI搜尋直接引用)", "slug": "english-url-slug", "labels": ["標籤1", "標籤2", "標籤3", "標籤4", "標籤5"], "core_keywords": ["核心詞1", "核心詞2", "核心詞3"], "long_tail_keywords": ["長尾詞1", "長尾詞2", "長尾詞3"], "faq_items": [{"q": "常見問題1？", "a": "精準解答1"}, {"q": "常見問題2？", "a": "精準解答2"}, {"q": "常見問題3？", "a": "精準解答3"}]}`
 專有名詞請統一使用：【{pos_str}】。

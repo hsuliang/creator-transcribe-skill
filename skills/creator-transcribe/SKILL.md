@@ -96,8 +96,8 @@ description: 跨平台（macOS & Windows）本機語音轉錄與全媒體創作�
      - `best_title`、`blog_title`、`series_key`、`custom_cta_html`
      - `titles_only_raw`（完整 9 組標題）
      - `yt_desc_plain`、`yt_chapters_plain`
-     - `body_html`（深度專欄，含開頭 30 秒精華導讀卡片、4~6 個 `<h2>` 與 `<hr>`、2 處齊左粗體不斜體 `<blockquote>`、文末重點回顧 `<table>`）
-     - `seo_data`（`seo_title`、`meta_description`、`slug`、`labels`、`core_keywords`、`long_tail_keywords`）
+     - `body_html`（深度專欄，含開頭 30 秒精華導讀卡片、4~6 個 `<h2>` 與 `<hr>`（每段首句採 **GEO 答案前置＋明確主詞**）、2 處齊左粗體不斜體 `<blockquote>`、文末重點回顧 `<table>`，以及 **「❓ 常見問題（FAQ）」3～5 題**）
+     - `seo_data`（`seo_title`、`meta_description`、`tldr_summary`、`slug`、`labels`、`core_keywords`、`long_tail_keywords`、`faq_items`；系統會自動組裝 Schema.org `Article`＋`FAQPage` JSON-LD 並依 `blog_embed_jsonld` 設定內嵌於 Blog HTML 尾端）
      - `social_md`（須含 `[FB_POST_START]`、`[IG_POST_START]`、`[LINE_POST_START]` 拆卡標籤）
      - `visual_md`（須含 `[CAROUSEL_1_START]..[CAROUSEL_4_END]`、`[REELS_1_START]..[REELS_5_END]`、`[REELS_CAPTION_START]`、`[INFOGRAPHIC_ZH_START]`、`[INFOGRAPHIC_EN_START]`、`[YT_THUMB_START]` 拆卡標籤；除非使用者指定或 `brand.include_logo_by_default` 為 `true`，預設不加 Logo）
   3. 執行組裝：

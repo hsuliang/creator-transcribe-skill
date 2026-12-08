@@ -13,7 +13,7 @@
 3. **`{作品名稱}_全媒體創作戰情室.html`** — 互動式單頁戰情室（皆附一鍵複製按鈕）：
    - 🔥 9 組爆款標題建議（3 大策略方案）
    - 🎬 YouTube / Podcast 純文字簡介與 `00:00` 時間軸章節
-   - ✍️ 深度 Blog 專欄 HTML 與完整 SEO 欄位
+   - ✍️ 深度 Blog 專欄 HTML（含 **SEO + GEO 答案前置**、**文末 3～5 題常見問題 FAQ**、完整關鍵字與自動組裝的 **Schema.org `Article`＋`FAQPage` JSON-LD 結構化資料**）
    - 📱 Facebook / Instagram / LINE 三平台純文字社群貼文
    - 🎨 4 張 1:1 輪播圖 ＋ 5 張 9:16 Reels 分鏡 ＋ 資訊圖表 ＋ YT 封面生圖提示詞
    - 🎬 Reels 圖片轉影片 FFmpeg 自動剪輯指令（依圖面字數精算停留秒數）

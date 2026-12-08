@@ -318,6 +318,11 @@ def build_all_in_one_warroom_html(
     labels_str = ", ".join(seo_data.get("labels") or [])
     meta_desc_str = seo_data.get("meta_description") or ""
     slug_str = seo_data.get("slug") or ""
+    tldr_str = seo_data.get("tldr_summary") or ""
+    core_kw_str = "、".join(seo_data.get("core_keywords") or [])
+    long_kw_str = "、".join(seo_data.get("long_tail_keywords") or [])
+    jsonld_str = seo_data.get("jsonld_script") or ""
+    faq_count = len(seo_data.get("faq_items") or [])
 
     sections_html = []
 
@@ -352,12 +357,14 @@ def build_all_in_one_warroom_html(
         sections_html.append(
             '<div id="sec-blog" style="background:#ffffff; border:1px solid #cfd8dc; border-top:4px solid #00796b; border-radius:12px; padding:18px 20px; margin-bottom:18px; box-shadow:0 2px 8px rgba(0,0,0,0.04);">'
             '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">'
-            '<h2 style="margin:0; font-size:18px; color:#004d40;">✍️ 三、深度 Blog 專欄文章 & SEO 欄位一鍵複製</h2>'
+            '<h2 style="margin:0; font-size:18px; color:#004d40;">✍️ 三、深度 Blog 專欄文章 & SEO / GEO 一鍵複製</h2>'
             '<div style="display:flex; gap:6px; flex-wrap:wrap;">'
             + build_copy_btn_html(blog_title, "📋 複製文章標題", bg="#00897b", small=True)
             + (build_copy_btn_html(labels_str, "🏷️ 複製分類標籤", bg="#00897b", small=True) if labels_str else "")
             + (build_copy_btn_html(slug_str, "🔗 複製自訂永久連結", bg="#00897b", small=True) if slug_str else "")
             + (build_copy_btn_html(meta_desc_str, "🔍 複製搜尋描述 (150字)", bg="#00897b", small=True) if meta_desc_str else "")
+            + (build_copy_btn_html(tldr_str, "🤖 複製 GEO 摘要", bg="#00695c", small=True) if tldr_str else "")
+            + (build_copy_btn_html(jsonld_str, "🧬 複製 JSON-LD", bg="#00695c", small=True) if jsonld_str else "")
             + build_copy_btn_html(blog_html, "📋 一鍵複製完整 Blog HTML 原始碼", bg="#004d40")
             + "</div></div>"
             + '<div style="background:#f4fbfa; border:1px solid #b2dfdb; border-radius:8px; padding:10px 14px; margin-bottom:14px; font-size:13px; color:#004d40; line-height:1.75;">'
@@ -365,6 +372,10 @@ def build_all_in_one_warroom_html(
             + (f"<div><b>🏷️ 分類標籤（Labels）：</b><code>{html_escape(labels_str)}</code></div>" if labels_str else "")
             + (f"<div><b>🔗 自訂永久連結（Slug）：</b><code>{html_escape(slug_str)}</code></div>" if slug_str else "")
             + (f"<div><b>🔍 Meta 搜尋描述（150字內）：</b>{html_escape(meta_desc_str)}</div>" if meta_desc_str else "")
+            + (f"<div><b>🤖 GEO 一句話引用摘要（TL;DR）：</b>{html_escape(tldr_str)}</div>" if tldr_str else "")
+            + (f"<div><b>🎯 核心關鍵字：</b><code>{html_escape(core_kw_str)}</code></div>" if core_kw_str else "")
+            + (f"<div><b>🌱 長尾關鍵字：</b><code>{html_escape(long_kw_str)}</code></div>" if long_kw_str else "")
+            + (f"<div><b>🧬 Schema.org JSON-LD：</b>已自動組裝 <code>Article</code>{(' + <code>FAQPage</code>（' + str(faq_count) + ' 題）') if faq_count else ''}（支援 Blogger / WordPress 等 HTML 平台自動生效）</div>" if jsonld_str else "")
             + "</div>"
             + '<div style="padding:18px; background:#ffffff; border:1px solid #e0e0e0; border-radius:10px;">'
             + blog_html
