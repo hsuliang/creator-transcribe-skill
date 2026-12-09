@@ -1,5 +1,6 @@
-# 🎙️ Creator Transcribe Skill
+# 🎙️ Creator Transcribe Skill (`v2.0.0`)
 
+[![Version](https://img.shields.io/badge/version-v2.0.0-00897b)](https://github.com/hsuliang/creator-transcribe-skill/releases)
 [![Cross-Platform Skill CI](https://github.com/hsuliang/creator-transcribe-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/hsuliang/creator-transcribe-skill/actions/workflows/ci.yml)
 
 **跨平台（macOS & Windows）本機語音轉錄與全媒體創作戰情室 AI Agent Skill**
@@ -29,6 +30,7 @@
 - **自包含、全相對路徑**：所有腳本、提示詞與設定範本都在 `skills/creator-transcribe/` 內，整包安裝即可在任何專案呼叫。
 - **內建「品牌設定區」**：只需修改 `config.json`，就能自訂你的品牌名稱、口吻風格、Logo／角色 `@代號`，並自由開關 Google Blogger 或 GitHub 歸檔。
 - **結案自動產出「完整成果報告」**：每次任務結束自動彙整檔案存放位置、Blogger／GitHub 上傳狀態，以及戰情室七大區塊各自完成度（哪些已做好、哪些未完成一目了然）。
+- **🆕 v2.0.0 黃金三檔後一鍵視覺生圖與 Reels 短影音**：產出戰情室後自動詢問是否接續繪製 **YT 封面／社群輪播圖（4 張）／Reels 短影音／資訊圖表（可複選）**，支援 **1. Gemini 網頁版 / 2. ChatGPT 網頁版（可配專案路由） / 3. Gemini Image API Key（預設 `gemini-3.1-flash-image-preview` 1K）** 三軌引擎＋本機角色母版自動配對；Reels 優先接棒 `reels-clipper`（未安裝時自動回退內建 `scripts/render_reels.py` 原音＋同步字幕剪片）。
 - **隱私與安全設計**：所有個人設定、詞庫與金鑰皆排除於 Git 之外，未來更新 Skill 程式碼不會覆蓋你的個人設定。
 
 ---
@@ -135,7 +137,9 @@
   },
   "paths": {
     "output_dir": "./output",
-    "inbox_dir": "./inbox"
+    "inbox_dir": "./inbox",
+    "character_refs_dir": "./inbox/characters",
+    "bgm_dir": "./inbox/bgm"
   },
   "asr": {
     "engine": "auto",
@@ -151,6 +155,11 @@
       "archive_dir": "./archive",
       "auto_push": false
     }
+  },
+  "visual_generation": {
+    "image_api_model": "gemini-3.1-flash-image-preview",
+    "image_api_size": "1K",
+    "chatgpt_projects": {}
   }
 }
 ```
@@ -176,10 +185,29 @@
 - 將 `config.json` 的 `integrations.github_archive.enabled` 改為 `true`，並設定 `archive_dir`（相對或絕對路徑皆可）。
 - 若希望 Agent 協助詢問檔名並自動 push，可將 `auto_push` 設為 `true`。
 
-### 3. 軌道 B：使用 Gemini API 自動批次創作（預設關閉）
-若不想由對話中的 Agent 逐一創作，改由腳本呼叫 Gemini API 一次跑完：
-1. 複製 `.env.example` 為 `.env`，填入 `GEMINI_API_KEY`。
-2. 執行指令時告知 Agent「請用軌道 B（Gemini API 模式）處理這支影片」。
+### 3. 軌道 B 與方式 3 生圖：使用 Gemini API（預設關閉）
+若想由腳本呼叫 Gemini API 自動創作文字（軌道 B），或在結案時以 **方式 3（API Key）** 免開瀏覽器批次生圖：
+1. 複製 `.env.example` 為 `.env`，填入 `GEMINI_API_KEY`（生圖若想分開帳單，可選填 `GEMINI_IMAGE_API_KEY`）。
+2. 將常用角色母版圖（如 `Host.png`、`Mascot.png`，檔名去掉 `@` 對應提示詞中的 `@代號`）放入 `./inbox/characters/`，腳本會自動夾帶參考圖維持跨張一致。
+3. 結案詢問時選擇方式 3，或直接手動執行：
+   - macOS / Linux：`./.venv/bin/python scripts/generate_images.py "<out_dir>" --types "yt,carousel"`
+   - Windows：`.\.venv\Scripts\python.exe scripts/generate_images.py "<out_dir>" --types "yt,carousel"`
+
+### 4. Reels 短影音原音剪片與 `reels-clipper` 選配接棒
+- 若你的 AI Agent 環境已安裝 **`reels-clipper`** Skill，結案勾選 Reels 時會自動帶入已校對好的 `.srt` 與原音檔直接接棒（免重轉錄、先審分鏡腳本表再生圖出片）。
+- 若未安裝 `reels-clipper`，系統會自動使用內建的 `scripts/render_reels.py` 合成 9:16 MP4（支援原音配音、Pillow 底部安全區同步字幕，以及 `./inbox/bgm/` 柔和輕音樂鋪底）。
+
+---
+
+## 📜 版本紀錄（Changelog）
+
+- **`v2.0.0`**（2026-12-09）：
+  - 新增結案主動銜接視覺生圖與 Reels 流程（可複選 YT 封面／社群輪播圖／Reels／資訊圖表）。
+  - 新增三軌生圖引擎（1. Gemini 網頁版 / 2. ChatGPT 網頁版專案路由 / 3. Gemini Image API 腳本 `scripts/generate_images.py`，預設 `gemini-3.1-flash-image-preview` 1K）與本機角色母版圖庫。
+  - 新增跨平台 `scripts/render_reels.py`（講者原音＋安全區同步字幕＋選配 BGM），並支援環境已安裝 `reels-clipper` 時自動優先接棒。
+  - 升級 `prompts/visual.txt` Reels 底部 32% 安全區構圖規範。
+- **`v1.1.0`**（2026-12-08）：升級 Blog 與戰情室，納入 SEO / GEO 答案前置、文末 FAQ 與自動組裝 Schema.org JSON-LD。
+- **`v1.0.0`**（2026-12-02）：首次釋出跨平台（macOS & Windows）`creator-transcribe` Skill 與 GitHub Actions CI。
 
 ---
 

@@ -1,9 +1,10 @@
 ---
 name: creator-transcribe
-description: 跨平台（macOS & Windows）本機語音轉錄與全媒體創作戰情室 Agent。當使用者丟入本機影音檔（mp4/mov/mp3/m4a/wav）、YouTube 網址，或現成 SRT/VTT/TXT 字幕文稿，並要求轉錄、產出字幕、順稿或全媒體創作戰情室（標題、YT簡介時間軸、Blog專欄、社群貼文、視覺生圖提示詞與 Reels 剪輯指令）時觸發。
+version: 2.0.0
+description: 跨平台（macOS & Windows）本機語音轉錄、全媒體創作戰情室與三軌視覺生圖 Agent（v2.0.0）。當使用者丟入本機影音檔（mp4/mov/mp3/m4a/wav）、YouTube 網址，或現成 SRT/VTT/TXT 字幕文稿，並要求轉錄、產出字幕、順稿、全媒體創作戰情室，或結案接續生圖與 Reels 剪片時觸發。
 ---
 
-# Creator Transcribe — 跨平台語音轉錄與全媒體創作戰情室
+# Creator Transcribe v2.0.0 — 跨平台語音轉錄與全媒體創作戰情室
 
 本 Skill 採**全相對路徑**與**跨平台設計**（macOS Apple Silicon 自動使用 `mlx-whisper`；Windows / Intel Mac / Linux 自動使用 `faster-whisper`），將影音、YouTube 或文稿轉化為「黃金三檔」：
 1. `{作品名稱}.srt`（鎖定時間碼的校對字幕）
@@ -100,6 +101,7 @@ description: 跨平台（macOS & Windows）本機語音轉錄與全媒體創作�
      - `seo_data`（`seo_title`、`meta_description`、`tldr_summary`、`slug`、`labels`、`core_keywords`、`long_tail_keywords`、`faq_items`；系統會自動組裝 Schema.org `Article`＋`FAQPage` JSON-LD 並依 `blog_embed_jsonld` 設定內嵌於 Blog HTML 尾端）
      - `social_md`（須含 `[FB_POST_START]`、`[IG_POST_START]`、`[LINE_POST_START]` 拆卡標籤）
      - `visual_md`（須含 `[CAROUSEL_1_START]..[CAROUSEL_4_END]`、`[REELS_1_START]..[REELS_5_END]`、`[REELS_CAPTION_START]`、`[INFOGRAPHIC_ZH_START]`、`[INFOGRAPHIC_EN_START]`、`[YT_THUMB_START]` 拆卡標籤；除非使用者指定或 `brand.include_logo_by_default` 為 `true`，預設不加 Logo）
+     - `reels_audio_clips`（選配，當使用內建 `scripts/render_reels.py` 剪片時可填入 `{"source_media": "<原音路徑>", "clips": [{"slide": 1, "start_ms": ..., "end_ms": ...}, ...]}` 以啟用講者原聲配音與同步字幕）
   3. 執行組裝：
      - macOS / Linux：`./.venv/bin/python scripts/run.py "<out_dir>" --stage assemble [--yt-url "<YT網址>"] [參數]`
      - Windows：`.\.venv\Scripts\python.exe scripts/run.py "<out_dir>" --stage assemble [--yt-url "<YT網址>"] [參數]`
@@ -130,3 +132,30 @@ description: 跨平台（macOS & Windows）本機語音轉錄與全媒體創作�
      6. Reels FFmpeg 剪輯提示詞
      7. 全本順稿（`.txt`）與校對字幕（`.srt`）
    - 若有任何區塊未完成或被使用者關閉（如 `--no-visual`），在最後明確彙整「⚠️ 尚未完成項目」，方便使用者一眼掌握是否需要補跑。
+
+---
+
+### 第 6 步：結案主動銜接視覺生圖與 Reels 短影音（v2.0.0 新功能）
+
+完成黃金三檔與成果報告後，Agent **必須主動詢問使用者**（建議使用互動式複選清單或簡明編號選項）：
+
+1. **是否要用這份戰情室／音檔繼續製作視覺圖卡或 Reels？（可複選）**
+   - `YT 封面`（16:9，1 張）
+   - `社群輪播圖`（1:1，4 張）
+   - `Reels 短影音`（9:16，講者原聲配音＋同步字幕 MP4）
+   - `資訊圖表`（3:4，1 張）
+   - `先不用，直接結案`
+2. **靜態圖卡生圖方式（單選，勾選 YT 封面／輪播圖／資訊圖表時適用）**：
+   - **1. Gemini（網頁版）**：透過內建瀏覽器操作 `gemini.google.com` 逐張生圖下載；若 `paths.character_refs_dir`（預設 `./inbox/characters/`）有對應角色參考圖（如 `Speaker.png`），僅第 1 張上傳、後續文字沿用。
+   - **2. ChatGPT（網頁版）**：透過內建瀏覽器操作 `chatgpt.com`；優先查詢 `config.json` 中 `visual_generation.chatgpt_projects[series_key]` 自動路由至對應專案與固定對話（未設定時先詢問使用者專案與對話名稱）。
+   - **3. API Key（全自動腳本，預設 `gemini-3.1-flash-image-preview` 1K）**：讀取 `SKILL_DIR/.env` 的 `GEMINI_IMAGE_API_KEY`（未設則沿用 `GEMINI_API_KEY`），執行跨平台批次生圖腳本（自動夾帶 `character_refs_dir` 角色參考圖）：
+     - macOS / Linux：`./.venv/bin/python scripts/generate_images.py "<out_dir>" --types "yt,carousel"`
+     - Windows：`.\.venv\Scripts\python.exe scripts/generate_images.py "<out_dir>" --types "yt,carousel"`
+3. **標準歸檔位置**（一律存於黃金三檔同一資料夾 `{out_dir}/`）：
+   - YT 封面：`{作品名稱}_YT_Thumb.png`
+   - 社群輪播圖：`Carousel/{作品名稱}_Carousel_01.png` ～ `_04.png`
+   - 資訊圖表：`{作品名稱}_Infographic.png`
+   - Reels 素材與成片：`Reels/{作品名稱}_Reels_01.png` ～ `_05.png` 與 `{作品名稱}_Reels.mp4`
+4. **Reels 短影音優先接棒規則**：
+   - 若執行環境已安裝 **`reels-clipper`** Skill：**優先交棒給 `reels-clipper`**（直接帶入剛校對完成的 `.srt` 與原始音檔，跳過重複轉錄，走「精華分段提案 → 分鏡腳本表過目確認 → 樣式與生圖通路選擇 → 1.08x 原音＋粗黑體同步字幕合成」流程，成片存回 `{out_dir}/`）。
+   - 若環境未安裝 `reels-clipper`：自動回退使用內建 `scripts/render_reels.py "<out_dir>"` 合成 9:16 MP4（支援 `reels_audio_clips` 原音配音、Pillow 底部安全區同步字幕與 `paths.bgm_dir` 輕音樂鋪底）。

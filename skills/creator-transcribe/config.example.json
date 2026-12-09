@@ -20,7 +20,9 @@
   },
   "paths": {
     "output_dir": "./output",
-    "inbox_dir": "./inbox"
+    "inbox_dir": "./inbox",
+    "character_refs_dir": "./inbox/characters",
+    "bgm_dir": "./inbox/bgm"
   },
   "asr": {
     "engine": "auto",
@@ -65,5 +67,10 @@
       "archive_dir": "./archive",
       "auto_push": false
     }
+  },
+  "visual_generation": {
+    "image_api_model": "gemini-3.1-flash-image-preview",
+    "image_api_size": "1K",
+    "chatgpt_projects": {}
   }
 }
