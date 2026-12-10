@@ -1063,45 +1063,36 @@ def _build_completion_report(
         ),
     }
 
-    # 5. Visual Prompts (13 cards)
+    # 5. Visual Prompts (YT Thumb + 4 Carousel + Infographic ZH + Reels Caption = 7 cards)
     vis_checks = [
-        ("輪播圖 4 張", sum(1 for i in range(1, 5) if extract_between_tags(visual_raw, f"[CAROUSEL_{i}_START]", f"[CAROUSEL_{i}_END]")), 4),
-        ("Reels 分鏡 5 張", sum(1 for i in range(1, 6) if extract_between_tags(visual_raw, f"[REELS_{i}_START]", f"[REELS_{i}_END]")), 5),
-        ("Reels 上架文案", 1 if extract_between_tags(visual_raw, "[REELS_CAPTION_START]", "[REELS_CAPTION_END]") else 0, 1),
-        ("資訊圖表(中/英)", (1 if extract_between_tags(visual_raw, "[INFOGRAPHIC_ZH_START]", "[INFOGRAPHIC_ZH_END]") else 0) + (1 if extract_between_tags(visual_raw, "[INFOGRAPHIC_EN_START]", "[INFOGRAPHIC_EN_END]") else 0), 2),
         ("YT 封面", 1 if extract_between_tags(visual_raw, "[YT_THUMB_START]", "[YT_THUMB_END]") else 0, 1),
+        ("輪播圖 4 張", sum(1 for i in range(1, 5) if extract_between_tags(visual_raw, f"[CAROUSEL_{i}_START]", f"[CAROUSEL_{i}_END]")), 4),
+        ("資訊圖表(中文)", 1 if extract_between_tags(visual_raw, "[INFOGRAPHIC_ZH_START]", "[INFOGRAPHIC_ZH_END]") else 0, 1),
+        ("Reels 上架文案", 1 if extract_between_tags(visual_raw, "[REELS_CAPTION_START]", "[REELS_CAPTION_END]") else 0, 1),
     ]
     vis_total_done = sum(c for _, c, _ in vis_checks)
     vis_total_expected = sum(t for _, _, t in vis_checks)
     vis_missing = [f"{lbl}({c}/{t})" for lbl, c, t in vis_checks if c < t]
     sec_visual = {
-        "name": "五、四大視覺生圖提示詞",
+        "name": "五、三大視覺生圖提示詞 ＋ Reels 上架文案",
         "done": vis_total_done == vis_total_expected,
         "detail": (
-            f"13/13 張圖卡提示詞全數完成"
+            f"{vis_total_expected}/{vis_total_expected} 張卡片全數完成（YT 封面 → 輪播 4 張 → 中文資訊圖表 → Reels 文案）"
             if vis_total_done == vis_total_expected
             else (f"完成 {vis_total_done}/{vis_total_expected} 張；未完成：{'、'.join(vis_missing)}" if vis_total_done > 0 else "未產出或已關閉")
         ),
     }
 
-    # 6. Reels FFmpeg Editing Prompts
-    reels_count = vis_checks[1][1]
-    sec_reels = {
-        "name": "六、Reels FFmpeg 剪輯提示詞",
-        "done": reels_count > 0,
-        "detail": f"已依 {reels_count} 張 Reels 分鏡字數自動精算秒數與轉場指令" if reels_count > 0 else "未產生（因缺少 Reels 分鏡卡）",
-    }
-
-    # 7. Transcript (.txt & .srt) + SRT Quality Gate
+    # 6. Transcript (.txt & .srt) + SRT Quality Gate
     srt_audit = cfg.get("_srt_audit_final") or {}
     srt_note = srt_audit.get("summary_line") or "SRT 字幕已內嵌並同步存檔"
     sec_transcript = {
-        "name": "七、全本順稿 (.txt) 與字幕 (.srt)",
+        "name": "六、全本順稿 (.txt) 與字幕 (.srt)",
         "done": bool((readable_txt or "").strip() and (srt_txt or "").strip()) and srt_audit.get("passed", True),
         "detail": f"順稿約 {len((readable_txt or '').strip())} 字｜{srt_note}",
     }
 
-    warroom_sections = [sec_titles, sec_yt, sec_blog, sec_social, sec_visual, sec_reels, sec_transcript]
+    warroom_sections = [sec_titles, sec_yt, sec_blog, sec_social, sec_visual, sec_transcript]
     completed_sections = [s["name"] for s in warroom_sections if s["done"]]
     incomplete_sections = [f"{s['name']}（{s['detail']}）" for s in warroom_sections if not s["done"]]
 
@@ -1153,7 +1144,7 @@ def _build_completion_report(
         f"- **Google Blogger**：{blogger_status['summary']}",
         f"- **GitHub 歸檔**：{github_status['summary']}",
         "",
-        f"## 3. 🧩 戰情室七大區塊完成度（{len(completed_sections)}/7 完成）",
+        f"## 3. 🧩 戰情室六大區塊完成度（{len(completed_sections)}/{len(warroom_sections)} 完成）",
     ])
     for s in warroom_sections:
         icon = "✅" if s["done"] else "⚠️"
@@ -1166,7 +1157,7 @@ def _build_completion_report(
             *[f"- {item}" for item in incomplete_sections],
         ])
     else:
-        md_lines.extend(["", "✨ **戰情室七大區塊已全數完成！**"])
+        md_lines.extend(["", "✨ **戰情室六大區塊已全數完成！**"])
 
     return {
         "files": files,
@@ -1213,9 +1204,9 @@ def _validate_agent_creative(agent_creative: dict, strict_length: bool = True) -
 
     visual_md = (agent_creative.get("visual_md") or "").strip()
     required_vis_tags = (
-        [f"[CAROUSEL_{i}_START]" for i in range(1, 5)]
-        + [f"[REELS_{i}_START]" for i in range(1, 6)]
-        + ["[REELS_CAPTION_START]", "[INFOGRAPHIC_ZH_START]", "[INFOGRAPHIC_EN_START]", "[YT_THUMB_START]"]
+        ["[YT_THUMB_START]"]
+        + [f"[CAROUSEL_{i}_START]" for i in range(1, 5)]
+        + ["[INFOGRAPHIC_ZH_START]", "[REELS_CAPTION_START]"]
     )
     missing_vis = [t for t in required_vis_tags if t not in visual_md]
     if missing_vis:

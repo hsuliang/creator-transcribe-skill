@@ -96,11 +96,11 @@ description: 跨平台（macOS & Windows）本機語音轉錄、全媒體創作�
   2. 嚴格依照提示詞規格與 `brand` 設定產出完整內容，寫入 `{out_dir}/_meta/agent_creative.json`，包含欄位：
      - `best_title`、`blog_title`、`series_key`、`custom_cta_html`
      - `titles_only_raw`（完整 9 組標題）
-     - `yt_desc_plain`、`yt_chapters_plain`
+     - `yt_desc_plain`（含 `【📌 本集精華簡介】`、`【✨ 本集三大核心重點】`、`【⏱️ 時間軸章節快速跳轉】` 3 大區塊，不需輸出各章節重點導覽）、`yt_chapters_plain`
      - `body_html`（深度專欄，含開頭 30 秒精華導讀卡片、4~6 個 `<h2>` 與 `<hr>`（每段首句採 **GEO 答案前置＋明確主詞**）、2 處齊左粗體不斜體 `<blockquote>`、文末重點回顧 `<table>`，以及 **「❓ 常見問題（FAQ）」3～5 題**）
      - `seo_data`（`seo_title`、`meta_description`、`tldr_summary`、`slug`、`labels`、`core_keywords`、`long_tail_keywords`、`faq_items`；系統會自動組裝 Schema.org `Article`＋`FAQPage` JSON-LD 並依 `blog_embed_jsonld` 設定內嵌於 Blog HTML 尾端）
      - `social_md`（須含 `[FB_POST_START]`、`[IG_POST_START]`、`[LINE_POST_START]` 拆卡標籤）
-     - `visual_md`（須含 `[CAROUSEL_1_START]..[CAROUSEL_4_END]`、`[REELS_1_START]..[REELS_5_END]`、`[REELS_CAPTION_START]`、`[INFOGRAPHIC_ZH_START]`、`[INFOGRAPHIC_EN_START]`、`[YT_THUMB_START]` 拆卡標籤；除非使用者指定或 `brand.include_logo_by_default` 為 `true`，預設不加 Logo）
+     - `visual_md`（須依序含三大視覺與 Reels 文案拆卡標籤：`[YT_THUMB_START]`、`[CAROUSEL_1_START]..[CAROUSEL_4_END]`、`[INFOGRAPHIC_ZH_START]`、`[REELS_CAPTION_START]`，不需輸出 Reels 5 張分鏡圖卡與英文資訊圖表；除非使用者指定或 `brand.include_logo_by_default` 為 `true`，預設不加 Logo）
      - `reels_audio_clips`（選配，當使用內建 `scripts/render_reels.py` 剪片時可填入 `{"source_media": "<原音路徑>", "clips": [{"slide": 1, "start_ms": ..., "end_ms": ...}, ...]}` 以啟用講者原聲配音與同步字幕）
   3. 執行組裝：
      - macOS / Linux：`./.venv/bin/python scripts/run.py "<out_dir>" --stage assemble [--yt-url "<YT網址>"] [參數]`
@@ -122,15 +122,14 @@ description: 跨平台（macOS & Windows）本機語音轉錄、全媒體創作�
    - **GitHub 歸檔**：
      - 若 `config.json` 的 `integrations.github_archive.enabled` 為 `true`：確認戰情室已複製到 `archive_dir`（若未指定檔名，先詢問使用者檔名）；若 `auto_push` 為 `true`，於使用者確認後執行 `git add` / `git commit` / `git push` 並回報推送結果。
      - 若為 `false`（預設），簡要回報「GitHub 歸檔目前為關閉狀態」，不執行任何 Git 操作。
-3. **🧩 戰情室七大區塊完成度盤點（哪些已做好、哪些未完成）**：
-   - 逐一列出戰情室 7 大區塊的狀態（✅ 已完成 / ⚠️ 未完成或已關閉）與關鍵統計：
+3. **🧩 戰情室六大區塊完成度盤點（哪些已做好、哪些未完成）**：
+   - 逐一列出戰情室 6 大區塊的狀態（✅ 已完成 / ⚠️ 未完成或已關閉）與關鍵統計：
      1. 9 組爆款標題建議（候選數量）
      2. YouTube / Podcast 簡介與時間軸（章節數）
-     3. 深度 Blog 專欄與 SEO（約略字數、SEO 欄位完整度）
+     3. 深度 Blog 專欄與 SEO / GEO（約略字數、FAQ 題數與 JSON-LD 狀態）
      4. FB / IG / LINE 社群貼文（三個平台各自完成狀態）
-     5. 四大視覺生圖提示詞（13 張圖卡完成數量與缺少項目）
-     6. Reels FFmpeg 剪輯提示詞
-     7. 全本順稿（`.txt`）與校對字幕（`.srt`）
+     5. 三大視覺生圖提示詞 ＋ Reels 上架文案（7 張卡片完成數量：YT 封面 → 輪播 4 張 → 中文資訊圖表 → Reels 文案）
+     6. 全本順稿（`.txt`）與校對字幕（`.srt` 健檢狀態）
    - 若有任何區塊未完成或被使用者關閉（如 `--no-visual`），在最後明確彙整「⚠️ 尚未完成項目」，方便使用者一眼掌握是否需要補跑。
 
 ---

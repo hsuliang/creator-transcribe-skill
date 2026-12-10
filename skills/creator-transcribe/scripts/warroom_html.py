@@ -261,7 +261,9 @@ def build_all_in_one_warroom_html(
     infographic_en_raw = extract_between_tags(visual_raw, "[INFOGRAPHIC_EN_START]", "[INFOGRAPHIC_EN_END]")
     yt_thumb_raw = extract_between_tags(visual_raw, "[YT_THUMB_START]", "[YT_THUMB_END]")
 
-    visual_cards_defs = []
+    visual_cards_defs = [
+        ("🎬 YouTube 16:9 封面六段式生圖提示詞", "📋 複製 YT 封面提示詞", yt_thumb_raw, True),
+    ]
     if any(txt for _, _, txt in carousel_cards):
         for idx, lbl, txt in carousel_cards:
             if txt:
@@ -273,22 +275,9 @@ def build_all_in_one_warroom_html(
             ("🎠 社群輪播圖 1:1（共 4 張獨立生圖任務）", "📋 一鍵複製輪播圖 4 張提示詞", carousel_all_raw, False)
         )
 
-    if any(txt for _, _, txt in reels_cards):
-        for idx, lbl, txt in reels_cards:
-            if txt:
-                visual_cards_defs.append(
-                    (f"📽️ Reels 9:16 分鏡【第 {idx}/5 張 — {lbl}】", f"📋 複製 Reels 第 {idx} 張", txt, False)
-                )
-    elif reels_all_raw:
-        visual_cards_defs.append(
-            ("📽️ Reels 9:16 直式分鏡（共 5 張獨立生圖任務）", "📋 一鍵複製 Reels 5 張提示詞", reels_all_raw, False)
-        )
-
     visual_cards_defs.extend([
-        ("📝 Reels 短影音上架文案 & Hashtags", "📋 複製 Reels 上架文案", reels_caption_raw, True),
         ("📊 資訊圖表 Infographic【繁體中文生圖提示詞 + 推薦佈局】", "📋 複製資訊圖表(中文)提示詞", infographic_zh_raw, True),
-        ("📊 資訊圖表 Infographic【英文生圖提示詞 (English Prompt)】", "📋 複製資訊圖表(英文)提示詞", infographic_en_raw, True),
-        ("🎬 YouTube 16:9 封面六段式生圖提示詞", "📋 複製 YT 封面提示詞", yt_thumb_raw, True),
+        ("📝 Reels 短影音上架文案 & Hashtags", "📋 複製 Reels 上架文案", reels_caption_raw, True),
     ])
     visual_cards_html = ""
     has_split_vis = any(bool(v_txt) for _, _, v_txt, _ in visual_cards_defs)
@@ -410,21 +399,16 @@ def build_all_in_one_warroom_html(
     if visual_cards_html:
         sections_html.append(
             '<div id="sec-visual" style="background:#ffffff; border:1px solid #cfd8dc; border-top:4px solid #6a1b9a; border-radius:12px; padding:18px 20px; margin-bottom:18px; box-shadow:0 2px 8px rgba(0,0,0,0.04);">'
-            '<h2 style="margin:0 0 12px 0; font-size:18px; color:#4a148c;">🎨 五、四大視覺生圖提示詞大禮包（每張圖卡皆可獨立一鍵複製！）</h2>'
+            '<h2 style="margin:0 0 12px 0; font-size:18px; color:#4a148c;">🎨 五、三大視覺生圖提示詞 ＋ Reels 上架文案（每張圖卡皆可獨立一鍵複製！）</h2>'
             + visual_cards_html
             + "</div>"
         )
-
-    reels_for_edit = reels_cards if any(txt for _, _, txt in reels_cards) else _split_legacy_reels_all(reels_all_raw)
-    reels_ffmpeg_html = _build_reels_ffmpeg_section(reels_for_edit, stem=stem, out_dir=out_dir)
-    if reels_ffmpeg_html:
-        sections_html.append(reels_ffmpeg_html)
 
     if readable_txt:
         sections_html.append(
             '<div id="sec-transcript" style="background:#ffffff; border:1px solid #cfd8dc; border-top:4px solid #37474f; border-radius:12px; padding:18px 20px; margin-bottom:18px; box-shadow:0 2px 8px rgba(0,0,0,0.04);">'
             '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">'
-            '<div><h2 style="margin:0; font-size:18px; color:#263238;">📄 七、高可讀性全本順稿文稿（同步存為 <code>'
+            '<div><h2 style="margin:0; font-size:18px; color:#263238;">📄 六、高可讀性全本順稿文稿（同步存為 <code>'
             + html_escape(stem)
             + ".txt</code>）</h2>"
             + '<div style="font-size:12.5px; color:#546e7a; margin-top:2px;">完整保留原音檔敘述脈絡與細節，已分段並加上標點與段落小標，適合閱讀、發講義或匯入 NotebookLM。</div></div>'
@@ -445,8 +429,7 @@ def build_all_in_one_warroom_html(
         '<a href="#sec-blog" style="color:#fff; background:rgba(255,255,255,0.18); padding:4px 10px; border-radius:99px; text-decoration:none;">✍️ 3.Blog專欄</a>'
         '<a href="#sec-social" style="color:#fff; background:rgba(255,255,255,0.18); padding:4px 10px; border-radius:99px; text-decoration:none;">📱 4.社群貼文</a>'
         '<a href="#sec-visual" style="color:#fff; background:rgba(255,255,255,0.18); padding:4px 10px; border-radius:99px; text-decoration:none;">🎨 5.生圖提示詞</a>'
-        + ('<a href="#sec-reels-edit" style="color:#fff; background:rgba(255,255,255,0.18); padding:4px 10px; border-radius:99px; text-decoration:none;">🎬 6.Reels剪輯</a>' if reels_ffmpeg_html else "")
-        + '<a href="#sec-transcript" style="color:#fff; background:rgba(255,255,255,0.18); padding:4px 10px; border-radius:99px; text-decoration:none;">📄 7.全本順稿</a>'
+        '<a href="#sec-transcript" style="color:#fff; background:rgba(255,255,255,0.18); padding:4px 10px; border-radius:99px; text-decoration:none;">📄 6.全本順稿</a>'
         "</div></div>"
     )
 
