@@ -11,7 +11,7 @@ import urllib.request
 from pathlib import Path
 
 from blogger_client import push_or_update_post_to_blogger
-from subtitles import build_outputs_from_cues, clean_text_deterministic
+from subtitles import build_outputs_from_cues, clean_text_deterministic, parse_existing_text_or_srt, render, validate_and_fix_cues
 from warroom_html import build_all_in_one_warroom_html, strip_md_to_plain
 
 SKILL_ROOT = Path(__file__).resolve().parent.parent
@@ -530,6 +530,9 @@ def run_stage1(
     srt_path = out_dir / f"{stem}.srt"
     txt_path = out_dir / f"{stem}.txt"
     srt_path.write_text(new_outputs["transcript.srt"], encoding="utf-8")
+    srt_audit = new_outputs.get("srt_audit") or {}
+    if srt_audit.get("summary_line"):
+        print(f"🔎 [SRT 健檢] {srt_audit['summary_line']}", flush=True)
 
     readable_full_txt = "\n".join(proofread_txt_lines)
     if enable_proofread and not only_srt and caller:
@@ -591,6 +594,7 @@ def run_stage1(
         "final_cues": [[s, e, t] for s, e, t in final_cues],
         "readable_full_txt": readable_full_txt,
         "srt_text": new_outputs["transcript.srt"],
+        "srt_audit": srt_audit,
         "titles_only_raw": titles_only_raw,
         "parsed_titles": parsed_titles,
     }
@@ -673,7 +677,15 @@ def run_stage2(
     final_cues = [tuple(x) for x in stage1_state["final_cues"]]
     proofread_txt_lines = [t for _, _, t in final_cues]
     readable_full_txt = stage1_state["readable_full_txt"]
-    srt_text = stage1_state["srt_text"]
+    srt_path_file = Path(stage1_state["srt_path"])
+    srt_raw_current = srt_path_file.read_text(encoding="utf-8", errors="replace") if srt_path_file.is_file() else stage1_state["srt_text"]
+    parsed_cues_final, _, _, _, _ = parse_existing_text_or_srt(srt_raw_current, ext=".srt", preserve_multiline=True)
+    fixed_cues_final, srt_audit_final = validate_and_fix_cues(parsed_cues_final)
+    srt_text = render(fixed_cues_final, "srt")
+    if srt_path_file.is_file():
+        srt_path_file.write_text(srt_text, encoding="utf-8")
+    cfg["_srt_audit_final"] = srt_audit_final
+    print(f"🔎 [交付前 SRT 健檢] {srt_audit_final['summary_line']}", flush=True)
     titles_only_raw = stage1_state.get("titles_only_raw") or ""
     has_real_ts = stage1_state.get("has_real_timestamps", True)
     job_yt_id = stage1_state.get("youtube_id") or ""
@@ -1080,11 +1092,13 @@ def _build_completion_report(
         "detail": f"已依 {reels_count} 張 Reels 分鏡字數自動精算秒數與轉場指令" if reels_count > 0 else "未產生（因缺少 Reels 分鏡卡）",
     }
 
-    # 7. Transcript (.txt & .srt)
+    # 7. Transcript (.txt & .srt) + SRT Quality Gate
+    srt_audit = cfg.get("_srt_audit_final") or {}
+    srt_note = srt_audit.get("summary_line") or "SRT 字幕已內嵌並同步存檔"
     sec_transcript = {
         "name": "七、全本順稿 (.txt) 與字幕 (.srt)",
-        "done": bool((readable_txt or "").strip() and (srt_txt or "").strip()),
-        "detail": f"順稿約 {len((readable_txt or '').strip())} 字，SRT 字幕已內嵌並同步存檔",
+        "done": bool((readable_txt or "").strip() and (srt_txt or "").strip()) and srt_audit.get("passed", True),
+        "detail": f"順稿約 {len((readable_txt or '').strip())} 字｜{srt_note}",
     }
 
     warroom_sections = [sec_titles, sec_yt, sec_blog, sec_social, sec_visual, sec_reels, sec_transcript]
@@ -1229,7 +1243,15 @@ def run_assemble(
     meta_dir.mkdir(parents=True, exist_ok=True)
 
     readable_full_txt = stage1_state["readable_full_txt"]
-    srt_text = stage1_state["srt_text"]
+    srt_path_file = Path(stage1_state["srt_path"])
+    srt_raw_current = srt_path_file.read_text(encoding="utf-8", errors="replace") if srt_path_file.is_file() else stage1_state["srt_text"]
+    parsed_cues_final, _, _, _, _ = parse_existing_text_or_srt(srt_raw_current, ext=".srt", preserve_multiline=True)
+    fixed_cues_final, srt_audit_final = validate_and_fix_cues(parsed_cues_final)
+    srt_text = render(fixed_cues_final, "srt")
+    if srt_path_file.is_file():
+        srt_path_file.write_text(srt_text, encoding="utf-8")
+    cfg["_srt_audit_final"] = srt_audit_final
+    print(f"🔎 [交付前 SRT 健檢] {srt_audit_final['summary_line']}", flush=True)
     job_yt_id = stage1_state.get("youtube_id") or ""
     if cfg.get("_blog_youtube_url"):
         m_yt = re.search(r"(?:v=|youtu\.be/|/embed/)([A-Za-z0-9_-]{11})", cfg["_blog_youtube_url"])

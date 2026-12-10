@@ -77,7 +77,7 @@ description: 跨平台（macOS & Windows）本機語音轉錄、全媒體創作�
      - macOS / Linux：`./.venv/bin/python scripts/run.py "<source>" --stage 1 --no-proofread --no-titles [參數]`
      - Windows：`.\.venv\Scripts\python.exe scripts/run.py "<source>" --stage 1 --no-proofread --no-titles [參數]`
   2. 讀取產出資料夾中的 `_meta/stage1_state.json`、`prompts/dictionary.json`（若無則讀 `dictionary.example.json`）與 `prompts/titles.txt`。
-  3. 由 **Agent 親自校對字幕錯別字與專有名詞**（撰寫小腳本回寫 `.srt` 與 `stage1_state.json` 中的 `final_cues` 與 `srt_text`，**嚴格鎖定時間碼不跑位**）。
+  3. 由 **Agent 親自校對字幕錯別字與專有名詞**（撰寫小腳本回寫 `.srt` 與 `stage1_state.json` 中的 `final_cues` 與 `srt_text`，**嚴格鎖定時間碼不跑位**；最終 `--stage assemble` 交付前程式會自動執行 6 項 SRT 品質健檢與自動修復：確保 0 重疊、至少 40ms 安全間距、無孤兒標點與極短閃現句，杜絕 YouTube Studio 紅框，並將健檢結果寫入成果報告）。
   4. 依 `prompts/manuscript.txt` 產出自然分段附小標的 `{作品名稱}.txt`（同步更新 `stage1_state.json` 的 `readable_full_txt`）。
   5. 依 `prompts/titles.txt` 產出 3 大方案共 9 組標題，呈現給使用者挑選。
   6. 同時簡短詢問（若使用者尚未提供）：

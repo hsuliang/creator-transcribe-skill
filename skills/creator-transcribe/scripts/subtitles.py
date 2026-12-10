@@ -1,15 +1,31 @@
-"""Subtitle formatting, Traditional Chinese conversion, SRT/VTT/TXT parser, and deterministic cleaning."""
+"""Subtitle formatting, Traditional Chinese conversion, SRT/VTT/TXT parser, deterministic cleaning, and SRT quality gate."""
 
 from __future__ import annotations
 
 import math
 import re
+import sys
+from pathlib import Path
+
+if hasattr(sys.stdout, "reconfigure"):
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
 
 try:
     from opencc import OpenCC
     _OPENCC_INSTANCE = OpenCC("s2twp")
 except Exception:
     _OPENCC_INSTANCE = None
+
+MIN_GAP_MS = 40
+MIN_DUR_MS = 400
+MAX_SAFE_CPS = 15.0
+
+_PUNCT_ONLY_RE = re.compile(r"^[。，、！？；：…,.!?;:\s]+$")
+_STANDALONE_SHORT_RE = re.compile(r"^(?:對|嗯|好|是|喔|哦|啊|哇|欸|唉|嘿|嗯哼|是的|對啊|好啊|沒錯|謝謝)[。！？，,.!?]?$")
 
 
 def to_trad_tw(text: str) -> str:
@@ -71,6 +87,7 @@ def parse_existing_text_or_srt(
     ext: str = ".srt",
     replace_rules: list[dict] | None = None,
     subtitle_watermark: str = "",
+    preserve_multiline: bool = False,
 ):
     """Parse existing .srt / .vtt / .txt / .md with deterministic cleaning."""
     text_body = (raw_content or "").lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n").strip()
@@ -110,11 +127,11 @@ def parse_existing_text_or_srt(
             start_ms = parse_timestamp_to_ms(m_ts.group(1))
             end_ms = parse_timestamp_to_ms(m_ts.group(2))
             if end_ms <= start_ms:
-                end_ms = start_ms + 2000
+                end_ms = start_ms + MIN_DUR_MS
             text_lines = lines[ts_line_idx + 1:]
             if wm:
                 text_lines = [tl for tl in text_lines if tl.strip() != wm]
-            joined_text = " ".join(text_lines).strip()
+            joined_text = "\n".join(text_lines).strip() if preserve_multiline else " ".join(text_lines).strip()
             if not joined_text:
                 continue
             cleaned_t, hits = clean_text_deterministic(joined_text, replace_rules=replace_rules)
@@ -163,7 +180,7 @@ def parse_existing_text_or_srt(
             "text": sent,
             "text_zh_tw": cleaned_t,
         })
-        curr_ms = end_ms
+        curr_ms = end_ms + MIN_GAP_MS
 
     if not cues:
         raise ValueError("未能從文稿中解析出任何有效句子！")
@@ -171,37 +188,222 @@ def parse_existing_text_or_srt(
     return cues, converted_segments, total_hits, False, duration_sec
 
 
+def stamp(milliseconds: int, separator: str) -> str:
+    milliseconds = max(0, int(milliseconds))
+    hours, milliseconds = divmod(milliseconds, 3600000)
+    minutes, milliseconds = divmod(milliseconds, 60000)
+    seconds, milliseconds = divmod(milliseconds, 1000)
+    return f"{hours:02}:{minutes:02}:{seconds:02}{separator}{milliseconds:03}"
+
+
+def audit_cues(cues, min_gap_ms: int = MIN_GAP_MS, min_dur_ms: int = 250, max_cps: float = MAX_SAFE_CPS) -> dict:
+    """Audit subtitle cues for overlaps, tight gaps (<40ms), orphan punctuation, flash cues, and extreme CPS."""
+    overlaps = 0
+    tight_gaps = 0
+    orphan_punct = 0
+    invalid_dur = 0
+    short_cues = 0
+    high_cps_warnings: list[dict] = []
+
+    for i, (s_ms, e_ms, text) in enumerate(cues):
+        txt = (text or "").strip()
+        dur = e_ms - s_ms
+        if dur <= 0:
+            invalid_dur += 1
+        elif dur < min_dur_ms:
+            short_cues += 1
+        if _PUNCT_ONLY_RE.match(txt):
+            orphan_punct += 1
+
+        clean_len = len(re.sub(r"\s+", "", txt.splitlines()[0])) if txt else 0
+        if dur > 0 and clean_len >= 8:
+            cps = clean_len / (dur / 1000.0)
+            if cps > max_cps:
+                high_cps_warnings.append({
+                    "index": i + 1,
+                    "start": stamp(s_ms, ","),
+                    "end": stamp(e_ms, ","),
+                    "dur_ms": dur,
+                    "chars": clean_len,
+                    "cps": round(cps, 1),
+                    "text": txt,
+                })
+
+        if i + 1 < len(cues):
+            next_s = cues[i + 1][0]
+            gap = next_s - e_ms
+            if gap < 0:
+                overlaps += 1
+            elif gap < min_gap_ms:
+                tight_gaps += 1
+
+    passed = (overlaps == 0 and tight_gaps == 0 and orphan_punct == 0 and invalid_dur == 0)
+    summary_line = (
+        f"{'✅ SRT 字幕健檢通過' if passed else '⚠️ SRT 字幕健檢發現異常'}："
+        f"共 {len(cues)} 句｜重疊 {overlaps}｜緊貼(<{min_gap_ms}ms) {tight_gaps}｜"
+        f"孤兒標點 {orphan_punct}｜極短閃現(<{min_dur_ms}ms) {short_cues}｜高語速提醒 {len(high_cps_warnings)}"
+    )
+    return {
+        "passed": passed,
+        "total_cues": len(cues),
+        "overlaps": overlaps,
+        "tight_gaps": tight_gaps,
+        "orphan_punct": orphan_punct,
+        "invalid_dur": invalid_dur,
+        "short_cues": short_cues,
+        "high_cps_warnings": high_cps_warnings,
+        "summary_line": summary_line,
+    }
+
+
+def validate_and_fix_cues(
+    cues,
+    max_ms: int | None = None,
+    min_gap_ms: int = MIN_GAP_MS,
+    min_dur_ms: int = MIN_DUR_MS,
+    max_cps: float = MAX_SAFE_CPS,
+) -> tuple[list[tuple[int, int, str]], dict]:
+    """Run 6-point SRT quality gate and auto-fix overlaps, 0ms tight gaps, orphan punctuation, and flash cues."""
+    fixes = {
+        "dropped_empty": 0,
+        "merged_orphan_punct": 0,
+        "merged_broken_tail": 0,
+        "expanded_short_cues": 0,
+        "rebalanced_high_cps": 0,
+        "fixed_gaps_or_overlaps": 0,
+    }
+
+    cleaned: list[list] = []
+    for s_ms, e_ms, text in cues:
+        txt = (text or "").strip()
+        if not txt:
+            fixes["dropped_empty"] += 1
+            continue
+        s_i = max(0, int(s_ms))
+        e_i = max(s_i + 1, int(e_ms))
+        if _PUNCT_ONLY_RE.match(txt) and cleaned:
+            prev_txt = cleaned[-1][2]
+            if "\n" in prev_txt:
+                first_l, rest_l = prev_txt.split("\n", 1)
+                cleaned[-1][2] = f"{first_l}{txt}\n{rest_l}"
+            else:
+                cleaned[-1][2] = f"{prev_txt}{txt}"
+            cleaned[-1][1] = max(cleaned[-1][1], e_i)
+            fixes["merged_orphan_punct"] += 1
+            continue
+        cleaned.append([s_i, e_i, txt])
+
+    if not cleaned:
+        raise ValueError("未產生任何有效字幕區間")
+
+    merged: list[list] = []
+    for item in cleaned:
+        s_i, e_i, txt = item
+        if (
+            merged
+            and "\n" not in txt
+            and "\n" not in merged[-1][2]
+            and len(txt) <= 2
+            and not _STANDALONE_SHORT_RE.match(txt)
+            and (s_i - merged[-1][1]) <= 150
+            and (len(merged[-1][2]) + len(txt)) <= 26
+        ):
+            merged[-1][2] = f"{merged[-1][2]}{txt}"
+            merged[-1][1] = max(merged[-1][1], e_i)
+            fixes["merged_broken_tail"] += 1
+            continue
+        merged.append([s_i, e_i, txt])
+
+    merged.sort(key=lambda x: (x[0], x[1]))
+
+    n = len(merged)
+    for i in range(n):
+        s_i, e_i, txt = merged[i]
+        dur = e_i - s_i
+        clean_len = len(re.sub(r"\s+", "", txt.splitlines()[0]))
+        prev_limit = (merged[i - 1][1] + min_gap_ms) if i > 0 else 0
+        next_limit = (merged[i + 1][0] - min_gap_ms) if i + 1 < n else (max_ms if max_ms else e_i + 2000)
+
+        target_dur = dur
+        is_short = dur < min_dur_ms
+        is_high_cps = clean_len >= 8 and dur > 0 and (clean_len / (dur / 1000.0)) > max_cps
+        if is_short:
+            target_dur = max(target_dur, min_dur_ms)
+        if is_high_cps:
+            target_dur = max(target_dur, min(4000, int(round(clean_len / 9.0 * 1000))))
+
+        if target_dur > dur:
+            need = target_dur - dur
+            avail_after = max(0, next_limit - e_i)
+            take_after = min(need, avail_after)
+            e_i += take_after
+            need -= take_after
+
+            if need > 0:
+                avail_before = max(0, s_i - prev_limit)
+                take_before = min(need, avail_before)
+                s_i -= take_before
+
+            if e_i - s_i > dur:
+                merged[i][0] = s_i
+                merged[i][1] = e_i
+                if is_high_cps:
+                    fixes["rebalanced_high_cps"] += 1
+                elif is_short:
+                    fixes["expanded_short_cues"] += 1
+
+    for i in range(n):
+        if merged[i][1] <= merged[i][0]:
+            merged[i][1] = merged[i][0] + min_dur_ms
+            fixes["fixed_gaps_or_overlaps"] += 1
+        if i + 1 < n:
+            cur_s, cur_e, _ = merged[i]
+            nxt_s, nxt_e, _ = merged[i + 1]
+            if nxt_s - cur_e < min_gap_ms:
+                desired_cur_e = nxt_s - min_gap_ms
+                if desired_cur_e - cur_s >= 150:
+                    merged[i][1] = desired_cur_e
+                else:
+                    new_nxt_s = cur_e + min_gap_ms
+                    merged[i + 1][0] = new_nxt_s
+                    if merged[i + 1][1] - new_nxt_s < 150:
+                        merged[i + 1][1] = new_nxt_s + min_dur_ms
+                fixes["fixed_gaps_or_overlaps"] += 1
+
+    if max_ms is not None and merged and merged[-1][1] > max_ms:
+        if max_ms - merged[-1][0] >= 150:
+            merged[-1][1] = max_ms
+
+    fixed_cues = [(int(s), int(e), t) for s, e, t in merged]
+    audit = audit_cues(fixed_cues, min_gap_ms=min_gap_ms, max_cps=max_cps)
+    audit["fixes_applied"] = fixes
+    audit["total_fixes"] = sum(fixes.values())
+    return fixed_cues, audit
+
+
 def subtitle_cues(segments, duration):
     if not isinstance(duration, (int, float)) or not math.isfinite(duration) or duration <= 0:
         raise ValueError("無效的音訊長度")
     max_ms = math.floor(duration * 1000)
-    cues = []
-    previous_ms = 0
+    raw_cues = []
     sorted_segments = sorted(segments, key=lambda s: s["start"])
     for segment in sorted_segments:
         start, end = segment["start"], segment["end"]
         if not (isinstance(start, (int, float)) and isinstance(end, (int, float)) and math.isfinite(start) and math.isfinite(end)):
             continue
-        start_ms = max(previous_ms, round(start * 1000))
+        start_ms = max(0, round(start * 1000))
         end_ms = min(round(end * 1000), max_ms)
         if end_ms <= start_ms:
-            end_ms = min(start_ms + 100, max_ms)
+            end_ms = min(start_ms + MIN_DUR_MS, max_ms)
         if start_ms >= end_ms:
             continue
         text = segment["text"].strip()
         if text:
-            cues.append((start_ms, end_ms, text))
-            previous_ms = end_ms
-    if not cues:
+            raw_cues.append((start_ms, end_ms, text))
+    if not raw_cues:
         raise ValueError("未產生任何有效字幕區間")
-    return cues
-
-
-def stamp(milliseconds: int, separator: str) -> str:
-    hours, milliseconds = divmod(milliseconds, 3600000)
-    minutes, milliseconds = divmod(milliseconds, 60000)
-    seconds, milliseconds = divmod(milliseconds, 1000)
-    return f"{hours:02}:{minutes:02}:{seconds:02}{separator}{milliseconds:03}"
+    fixed_cues, _ = validate_and_fix_cues(raw_cues, max_ms=max_ms)
+    return fixed_cues
 
 
 def render(cues, kind: str) -> str:
@@ -233,6 +435,8 @@ def _timed_chars(segment):
     words = segment.get("words") or []
     words_clean = re.sub(r"\s+", "", "".join(w["word"] for w in words))
     text_clean = re.sub(r"\s+", "", text)
+    seg_span = max(0.01, segment["end"] - segment["start"])
+
     if words_clean == text_clean and len(words) > 0 and all(
         isinstance(w.get("start"), (int, float)) and isinstance(w.get("end"), (int, float))
         and math.isfinite(w["start"]) and math.isfinite(w["end"])
@@ -250,11 +454,14 @@ def _timed_chars(segment):
                 c_end = word["start"] + span * ((i + 1) / len(value))
                 result.append((ch, c_start, c_end))
         if result:
-            return result, "word_timestamps"
+            word_span = max(0.01, result[-1][2] - result[0][1])
+            word_cps = len(result) / word_span
+            seg_cps = len(result) / seg_span
+            if not (len(result) >= 6 and word_cps > MAX_SAFE_CPS and seg_cps < word_cps * 0.75):
+                return result, "word_timestamps"
 
-    span = max(0.01, segment["end"] - segment["start"])
     return [
-        (ch, segment["start"] + span * i / len(text), segment["start"] + span * (i + 1) / len(text))
+        (ch, segment["start"] + seg_span * i / len(text), segment["start"] + seg_span * (i + 1) / len(text))
         for i, ch in enumerate(text)
     ], "segment_interpolated"
 
@@ -266,14 +473,15 @@ def build_outputs_from_cues(
     txt_lines=None,
     subtitle_watermark: str = "",
 ):
-    srt_cues = list(cues)
-    vtt_cues = list(cues)
+    validated_cues, audit_report = validate_and_fix_cues(cues)
+    srt_cues = list(validated_cues)
+    vtt_cues = list(validated_cues)
     wm = (subtitle_watermark or "").strip()
 
     first_start, first_end, first_text = srt_cues[0]
     if intro_music_seconds > 0:
         music_ms = round(intro_music_seconds * 1000)
-        if music_ms <= first_start:
+        if music_ms + MIN_GAP_MS <= first_start:
             music_label = f"【音樂】\n{wm}" if wm else "【音樂】"
             srt_cues.insert(0, (0, music_ms, music_label))
             vtt_cues.insert(0, (0, music_ms, "【音樂】"))
@@ -289,6 +497,7 @@ def build_outputs_from_cues(
         "transcript.txt": "\n".join(txt_lines) + "\n",
         "transcript.srt": render(srt_cues, "srt"),
         "transcript.vtt": render(vtt_cues, "vtt"),
+        "srt_audit": audit_report,
     }
 
 
@@ -335,17 +544,25 @@ def friendly_exports(
                 if split and punctuation and chars[end][1] - chars[end - 1][2] >= 0.65:
                     break
                 end += 1
-            if (
-                limit_break
-                and end == len(chars) - 1
-                and end - start > 1
-                and chars[end - 1][0].isalnum()
-                and chars[end][0].isalnum()
-                and chars[end][1] - chars[end - 1][2] < 0.65
-                and chars[end][2] - chars[end - 1][1] <= max_seconds
-                and len(to_trad_tw(chars[end - 1][0] + chars[end][0])) <= max_chars
-            ):
-                end -= 1
+
+            while end < len(chars) and chars[end][0] in "。！？；，、：,.!?;:」』）)":
+                end += 1
+
+            remaining = len(chars) - end
+            if limit_break and 0 < remaining <= 3:
+                if len(to_trad_tw("".join(c[0] for c in chars[start:]))) <= max_chars + 3 and (chars[-1][2] - chars[start][1]) <= max_seconds + 1.5:
+                    end = len(chars)
+                    limit_break = False
+
+            if limit_break and end - start > 8:
+                best_break = -1
+                for k in range(end - 1, max(start + 6, end - 8), -1):
+                    if chars[k - 1][0] in "，、；：, " or (chars[k][1] - chars[k - 1][2] >= 0.25):
+                        best_break = k
+                        break
+                if best_break > start:
+                    end = best_break
+
             text = to_trad_tw("".join(c[0] for c in chars[start:end])).strip()
             text, hits = clean_text_deterministic(text, replace_rules=replace_rules)
             total_rule_hits += hits
@@ -369,3 +586,42 @@ def friendly_exports(
         subtitle_watermark=subtitle_watermark,
     )
     return converted, outputs, sorted(timing_methods), cues, max(total_rule_hits, seg_hits)
+
+
+def fix_srt_file(src_path: Path, dst_path: Path | None = None) -> dict:
+    """Validate and auto-fix an existing SRT file on disk, returning before/after audit reports."""
+    raw = src_path.read_text(encoding="utf-8", errors="replace")
+    cues_raw, _, _, _, _ = parse_existing_text_or_srt(raw, ext=".srt", preserve_multiline=True)
+    before = audit_cues(cues_raw)
+    fixed_cues, after = validate_and_fix_cues(cues_raw)
+    out_path = dst_path or src_path
+    out_path.write_text(render(fixed_cues, "srt"), encoding="utf-8")
+    return {"source": str(src_path), "output": str(out_path), "before": before, "after": after}
+
+
+if __name__ == "__main__":
+    import argparse
+    import json
+
+    parser = argparse.ArgumentParser(description="SRT 字幕品質健檢與自動修復工具")
+    parser.add_argument("--check-srt", default="", help="僅健檢指定 SRT 檔，不修改")
+    parser.add_argument("--fix-srt", default="", help="健檢並自動修復指定 SRT 檔")
+    parser.add_argument("--out", default="", help="搭配 --fix-srt 指定輸出路徑（不填則直接覆寫原檔）")
+    args = parser.parse_args()
+
+    if args.check_srt:
+        p = Path(args.check_srt).expanduser().resolve()
+        cues_in, _, _, _, _ = parse_existing_text_or_srt(p.read_text(encoding="utf-8", errors="replace"), preserve_multiline=True)
+        rep = audit_cues(cues_in)
+        print(rep["summary_line"])
+        print(json.dumps(rep, ensure_ascii=False, indent=2))
+        raise SystemExit(0 if rep["passed"] else 1)
+
+    if args.fix_srt:
+        src = Path(args.fix_srt).expanduser().resolve()
+        dst = Path(args.out).expanduser().resolve() if args.out else src
+        res = fix_srt_file(src, dst)
+        print(f"修復前：{res['before']['summary_line']}")
+        print(f"修復後：{res['after']['summary_line']}")
+        print(f"已寫入：{res['output']}（共自動修復 {res['after']['total_fixes']} 處）")
+        raise SystemExit(0 if res["after"]["passed"] else 1)

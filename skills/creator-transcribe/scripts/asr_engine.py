@@ -261,7 +261,7 @@ def _transcribe_mlx(media_path: Path, model_size: str, language: str, initial_pr
         language=language,
         word_timestamps=True,
         initial_prompt=initial_prompt,
-        condition_on_previous_text=True,
+        condition_on_previous_text=False,
         verbose=False,
     )
     raw_segments = result.get("segments") or []
@@ -287,7 +287,7 @@ def _transcribe_faster(media_path: Path, model_size: str, language: str, initial
         language=language,
         word_timestamps=True,
         initial_prompt=initial_prompt,
-        condition_on_previous_text=True,
+        condition_on_previous_text=False,
         vad_filter=True,
     )
 
