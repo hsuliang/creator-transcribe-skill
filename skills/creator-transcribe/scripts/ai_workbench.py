@@ -887,11 +887,20 @@ def run_stage2(
 
     visual_md = ""
     if creative.get("generate_visual_prompts", True):
-        print("🎨 [模組 E] 設計四大視覺生圖提示詞大禮包...", flush=True)
+        print("🎨 [模組 E] 設計三大視覺生圖提示詞 ＋ Reels 上架文案...", flush=True)
         vis_vars = _build_visual_vars(cfg)
+        v_styles = creative.get("visual_styles") or {}
+        default_style = (v_styles.get("default") or creative.get("visual_style_preset") or "自動智慧匹配（依內容主題推薦）").strip()
+        yt_style = (v_styles.get("yt_thumb") or default_style).strip()
+        carousel_style = (v_styles.get("carousel") or default_style).strip()
+        infographic_style = (v_styles.get("infographic") or default_style).strip()
+
         sys_prompt_visual = _render_prompt(
             "visual.txt",
-            visual_style_preset=creative.get("visual_style_preset", "自動智慧匹配（依內容主題推薦）"),
+            visual_style_preset=default_style,
+            yt_style=yt_style,
+            carousel_style=carousel_style,
+            infographic_style=infographic_style,
             best_title=best_title,
             **vis_vars,
         )

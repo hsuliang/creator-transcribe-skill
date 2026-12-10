@@ -65,7 +65,7 @@ description: 跨平台（macOS & Windows）本機語音轉錄、全媒體創作�
 - **常用覆寫參數**：
   - 引擎與模型：`--engine auto|mlx|faster-whisper`、`--model auto|large-v3|large-v3-turbo|medium|small`、`--language zh`
   - 模組開關：`--only-srt`、`--no-blog`、`--no-social`、`--no-visual`
-  - 視覺與品牌：`--speaker-ref`、`--mascot-ref`、`--logo-ref`、`--no-logo`、`--visual-style`
+  - 視覺與品牌：`--speaker-ref`、`--mascot-ref`、`--logo-ref`、`--no-logo`、`--visual-style`（總風格）與分圖種獨立覆寫：`--yt-style`、`--carousel-style`、`--infographic-style`、`--reels-style`
   - 整合與輸出：`--yt-url`、`--series`、`--ep`、`--cta`、`--enable-blogger`、`--no-blogger`、`--blogger-publish`、`--archive-name`、`--out`
 
 ---
@@ -80,9 +80,10 @@ description: 跨平台（macOS & Windows）本機語音轉錄、全媒體創作�
   3. 由 **Agent 親自校對字幕錯別字與專有名詞**（撰寫小腳本回寫 `.srt` 與 `stage1_state.json` 中的 `final_cues` 與 `srt_text`，**嚴格鎖定時間碼不跑位**；最終 `--stage assemble` 交付前程式會自動執行 6 項 SRT 品質健檢與自動修復：確保 0 重疊、至少 40ms 安全間距、無孤兒標點與極短閃現句，杜絕 YouTube Studio 紅框，並將健檢結果寫入成果報告）。
   4. 依 `prompts/manuscript.txt` 產出自然分段附小標的 `{作品名稱}.txt`（同步更新 `stage1_state.json` 的 `readable_full_txt`）。
   5. 依 `prompts/titles.txt` 產出 3 大方案共 9 組標題，呈現給使用者挑選。
-  6. 同時簡短詢問（若使用者尚未提供）：
+  6. 同時簡短詢問（若使用者尚未提供，皆可簡答）：
      - 本集是否有要嵌入 Blog 的 **YouTube 網址**？（沒有可回「無」）
      - 視覺生圖提示詞是否要指定主角的 **`@代號`**？（沒有則依逐字稿特徵描述）
+     - **視覺生圖風格（選填）**：沿用預設（自動智慧匹配），或本集指定風格？（可統一指定，或分開指定如：`封面寫實、輪播日系插畫、資訊圖表手繪筆記、Reels 3D風`；常用選項：自動匹配／Q版手繪插畫／現代極簡扁平／日系粉彩繪本／手繪筆記塗鴉／3D黏土公仔／電影級寫實／自訂）
 
 - **軌道 B（僅當使用者指定 API 模式）**：
   - 執行 `scripts/run.py "<source>" --stage 1 [參數]`，完成後列出 `STAGE1_TITLES_JSON` 的 9 組標題。
@@ -156,5 +157,5 @@ description: 跨平台（macOS & Windows）本機語音轉錄、全媒體創作�
    - 資訊圖表：`{作品名稱}_Infographic.png`
    - Reels 素材與成片：`Reels/{作品名稱}_Reels_01.png` ～ `_05.png` 與 `{作品名稱}_Reels.mp4`
 4. **Reels 短影音優先接棒規則**：
-   - 若執行環境已安裝 **`reels-clipper`** Skill：**優先交棒給 `reels-clipper`**（直接帶入剛校對完成的 `.srt` 與原始音檔，跳過重複轉錄，走「精華分段提案 → 分鏡腳本表過目確認 → 樣式與生圖通路選擇 → 1.08x 原音＋粗黑體同步字幕合成」流程，成片存回 `{out_dir}/`）。
+   - 若執行環境已安裝 **`reels-clipper`** Skill：**優先交棒給 `reels-clipper`**（直接帶入剛校對完成的 `.srt` 與原始音檔，跳過重複轉錄，並自動帶入使用者於第 3 步或 `config.json` 的 `creative.visual_styles.reels` 指定之 Reels 專屬風格〔未指定時亦可當場單獨挑選，不影響輪播圖〕，走「精華分段提案 → 分鏡腳本表過目確認 → 樣式與生圖通路選擇 → 1.08x 原音＋粗黑體同步字幕合成」流程，成片存回 `{out_dir}/`）。
    - 若環境未安裝 `reels-clipper`：自動回退使用內建 `scripts/render_reels.py "<out_dir>"` 合成 9:16 MP4（支援 `reels_audio_clips` 原音配音、Pillow 底部安全區同步字幕與 `paths.bgm_dir` 輕音樂鋪底）。
