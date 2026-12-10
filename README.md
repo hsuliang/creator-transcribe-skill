@@ -9,15 +9,15 @@
 
 丟入一個本機影音檔（`mp4` / `mov` / `mp3` / `m4a` / `wav`）、YouTube 網址，或是現成字幕文稿（`srt` / `vtt` / `txt`），AI Agent 就能幫你在**本機免費完成高精度語音辨識**，並產出可直接發布的「黃金三檔」：
 
-1. **`{作品名稱}.srt`** — 鎖定毫秒級時間碼的繁體中文校對字幕
+1. **`{作品名稱}.srt`** — 鎖定毫秒級時間碼的繁體中文校對字幕（內建交付前 **6 項 SRT 自動健檢與修復關卡**：0 重疊、至少 40ms 安全間距、無孤兒標點與極短閃現句，杜絕 YouTube Studio 紅框）
 2. **`{作品名稱}.txt`** — 保留原敘述脈絡、自然分段附小標的全本順稿
-3. **`{作品名稱}_全媒體創作戰情室.html`** — 互動式單頁戰情室（皆附一鍵複製按鈕）：
+3. **`{作品名稱}_全媒體創作戰情室.html`** — 互動式單頁戰情室（6 大區塊，皆附一鍵複製按鈕）：
    - 🔥 9 組爆款標題建議（3 大策略方案）
-   - 🎬 YouTube / Podcast 純文字簡介與 `00:00` 時間軸章節
+   - 🎬 YouTube / Podcast 純文字簡介與 `00:00` 時間軸章節（含精華簡介、三大重點與時間軸）
    - ✍️ 深度 Blog 專欄 HTML（含 **SEO + GEO 答案前置**、**文末 3～5 題常見問題 FAQ**、完整關鍵字與自動組裝的 **Schema.org `Article`＋`FAQPage` JSON-LD 結構化資料**）
    - 📱 Facebook / Instagram / LINE 三平台純文字社群貼文
-   - 🎨 4 張 1:1 輪播圖 ＋ 5 張 9:16 Reels 分鏡 ＋ 資訊圖表 ＋ YT 封面生圖提示詞
-   - 🎬 Reels 圖片轉影片 FFmpeg 自動剪輯指令（依圖面字數精算停留秒數）
+   - 🎨 三大視覺生圖提示詞 ＋ Reels 上架文案（依序為：**1. YouTube 16:9 封面 → 2. 社群輪播圖 1:1（4 張）→ 3. 資訊圖表（繁體中文版）→ 4. Reels 上架文案 & Hashtags**；支援分圖種獨立指定視覺風格）
+   - 📄 高可讀性全本順稿與校對字幕檢視區
 
 ---
 
@@ -28,9 +28,10 @@
   - **Apple Silicon Mac (M1–M4)**：自動安裝並啟用 `mlx-whisper`（Metal GPU 極速加速）
   - **Windows / Intel Mac / Linux**：自動安裝並啟用 `faster-whisper`（有 NVIDIA 顯卡自動開 CUDA，無顯卡自動使用 CPU `int8`）
 - **自包含、全相對路徑**：所有腳本、提示詞與設定範本都在 `skills/creator-transcribe/` 內，整包安裝即可在任何專案呼叫。
-- **內建「品牌設定區」**：只需修改 `config.json`，就能自訂你的品牌名稱、口吻風格、Logo／角色 `@代號`，並自由開關 Google Blogger 或 GitHub 歸檔。
-- **結案自動產出「完整成果報告」**：每次任務結束自動彙整檔案存放位置、Blogger／GitHub 上傳狀態，以及戰情室七大區塊各自完成度（哪些已做好、哪些未完成一目了然）。
-- **🆕 v2.0.0 黃金三檔後一鍵視覺生圖與 Reels 短影音**：產出戰情室後自動詢問是否接續繪製 **YT 封面／社群輪播圖（4 張）／Reels 短影音／資訊圖表（可複選）**，支援 **1. Gemini 網頁版 / 2. ChatGPT 網頁版（可配專案路由） / 3. Gemini Image API Key（預設 `gemini-3.1-flash-image-preview` 1K）** 三軌引擎＋本機角色母版自動配對；Reels 優先接棒 `reels-clipper`（未安裝時自動回退內建 `scripts/render_reels.py` 原音＋同步字幕剪片）。
+- **內建「品牌設定區」與「分圖種獨立風格」**：只需修改 `config.json`，就能自訂品牌名稱、口吻風格、Logo／角色 `@代號`，還能讓 **YT 封面、社群輪播圖、資訊圖表與 Reels 各自指定不同的視覺風格**（也可在挑標題時單集臨時指定）。
+- **交付前 6 項 SRT 字幕自動健檢與修復**：產出與交付前自動消除時間碼重疊、確保相鄰字幕至少 40ms 安全時間差、合併孤兒標點與破詞尾巴，也提供獨立指令 `scripts/subtitles.py --fix-srt` 一鍵修復現有字幕檔。
+- **結案自動產出「完整成果報告」**：每次任務結束自動彙整檔案存放位置、Blogger／GitHub 上傳狀態，以及戰情室六大區塊各自完成度與 SRT 健檢結果（哪些已做好、哪些未完成一目了然）。
+- **🆕 黃金三檔後一鍵視覺生圖與 Reels 短影音**：產出戰情室後自動詢問是否接續繪製 **YT 封面／社群輪播圖（4 張）／Reels 短影音／資訊圖表（可複選）**，支援 **1. Gemini 網頁版 / 2. ChatGPT 網頁版（可配專案路由） / 3. Gemini Image API Key（預設 `gemini-3.1-flash-image-preview` 1K）** 三軌引擎＋本機角色母版自動配對；Reels 優先接棒 `reels-clipper`（自動帶入 Reels 專屬風格；未安裝時自動回退內建 `scripts/render_reels.py` 原音＋同步字幕剪片）。
 - **隱私與安全設計**：所有個人設定、詞庫與金鑰皆排除於 Git 之外，未來更新 Skill 程式碼不會覆蓋你的個人設定。
 
 ---
@@ -145,6 +146,17 @@
     "engine": "auto",
     "whisper_model": "auto"
   },
+  "creative": {
+    "blog_include_faq": true,
+    "blog_embed_jsonld": true,
+    "visual_styles": {
+      "default": "自動智慧匹配（依內容主題推薦）",
+      "yt_thumb": "",
+      "carousel": "",
+      "infographic": "",
+      "reels": ""
+    }
+  },
   "integrations": {
     "blogger": {
       "enabled": false,
@@ -201,6 +213,10 @@
 
 ## 📜 版本紀錄（Changelog）
 
+- **`v2.1.0`**（2026-12-10）：
+  - **SRT 字幕 6 項自動健檢與修復關卡**：每次產出與最終交付前自動檢查並修復時間碼重疊、強制相鄰至少 40ms 安全間距、合併孤兒標點與 1～2 字破詞尾巴、延長極短閃現句，並支援獨立指令 `scripts/subtitles.py --check-srt / --fix-srt`。
+  - **視覺提示詞精簡與排序優化**：改為 **1. YT 封面 → 2. 社群輪播圖（4 張）→ 3. 資訊圖表（繁體中文版）→ 4. Reels 上架文案**；移除重複的 Reels 5 張靜態分鏡與英文資訊圖表，並精簡 YT 簡介（移除各章節重點導覽）。
+  - **分圖種獨立視覺風格指定**：支援於 `config.json`（`creative.visual_styles`）、CLI 參數（`--yt-style` / `--carousel-style` / `--infographic-style` / `--reels-style`）或第 3 步挑標題時分別指定 YT 封面、輪播圖、資訊圖表與 Reels 專屬風格。
 - **`v2.0.0`**（2026-12-09）：
   - 新增結案主動銜接視覺生圖與 Reels 流程（可複選 YT 封面／社群輪播圖／Reels／資訊圖表）。
   - 新增三軌生圖引擎（1. Gemini 網頁版 / 2. ChatGPT 網頁版專案路由 / 3. Gemini Image API 腳本 `scripts/generate_images.py`，預設 `gemini-3.1-flash-image-preview` 1K）與本機角色母版圖庫。
