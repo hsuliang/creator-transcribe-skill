@@ -1246,7 +1246,6 @@ def _validate_agent_creative(agent_creative: dict, strict_length: bool = True) -
     """Validate Track A agent_creative.json before assembling the warroom HTML."""
     errors = []
     body_html = _normalize_blog_blockquotes((agent_creative.get("body_html") or "").strip())
-    body_html = _linkify_blog_timestamps(body_html, job_yt_id)
     if not body_html:
         errors.append("缺少 body_html（Blog 正文）")
     else:
