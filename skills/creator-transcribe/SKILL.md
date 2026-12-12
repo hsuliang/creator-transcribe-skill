@@ -162,4 +162,4 @@ description: 跨平台（macOS & Windows）本機語音轉錄、全媒體創作�
    - Reels 素材與成片：`Reels/{作品名稱}_Reels_01.png` ～ `_05.png` 與 `{作品名稱}_Reels.mp4`
 4. **Reels 短影音優先接棒規則**：
    - 若執行環境已安裝 **`reels-clipper`** Skill：**優先交棒給 `reels-clipper`**（直接帶入剛校對完成的 `.srt` 與原始音檔，跳過重複轉錄，並自動帶入使用者於第 3 步或 `config.json` 的 `creative.visual_styles.reels` 指定之 Reels 專屬風格〔未指定時亦可當場單獨挑選，不影響輪播圖〕，走「精華分段提案 → 分鏡腳本表過目確認 → 樣式與生圖通路選擇 → 1.08x 原音＋粗黑體同步字幕合成」流程，成片存回 `{out_dir}/`）。
-   - 若環境未安裝 `reels-clipper`：自動回退使用內建 `scripts/render_reels.py "<out_dir>"` 合成 9:16 MP4（支援 `reels_audio_clips` 原音配音、Pillow 底部安全區同步字幕與 `paths.bgm_dir` 輕音樂鋪底）。
+   - 若環境未安裝 `reels-clipper`：可詢問使用者是否從官方正本 `https://github.com/hsuliang/reels-clipper-skill` 連帶安裝，或直接自動回退使用內建 `scripts/render_reels.py "<out_dir>"` 合成 9:16 MP4（支援 `reels_audio_clips` 原音配音、Pillow 底部安全區同步字幕與 `paths.bgm_dir` 輕音樂鋪底）。

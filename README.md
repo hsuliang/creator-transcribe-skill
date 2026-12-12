@@ -42,7 +42,7 @@
 
 ```text
 請讀取這個 GitHub Repo：https://github.com/hsuliang/creator-transcribe-skill
-請依照 README.md 中的「給 AI Agent 的自動安裝 SOP」，幫我把裡面的 creator-transcribe Skill 安裝到我的本機環境、建立 Python 虛擬環境並安裝套件，最後引導我完成品牌設定（config.json）。
+請依照 README.md 中的「給 AI Agent 的自動安裝 SOP」，幫我把裡面的 creator-transcribe Skill（並連帶從 https://github.com/hsuliang/reels-clipper-skill 一併安裝 reels-clipper Skill）安裝到我的本機環境、建立 Python 虛擬環境並安裝套件，最後引導我完成品牌設定（config.json）。
 ```
 
 ---
@@ -57,8 +57,9 @@
      - Windows：`%USERPROFILE%\.gemini\antigravity\skills\creator-transcribe`
    - **專案層級 Skill（僅限目前工作區）**：`<workspace>/.agent/skills/creator-transcribe`
    - **Claude Code 全域 Skill**：`~/.claude/skills/creator-transcribe`
-2. **取得 Skill 檔案**：
-   - 將本 Repo 中的 `skills/creator-transcribe/` 整個資料夾複製（或下載）至上述目標路徑，確保目標資料夾內直接包含 `SKILL.md`、`scripts/`、`prompts/`、`config.example.json`。
+2. **取得 Skill 檔案（一次安裝兩顆 Skill：主戰情室 ＋ 進階 Reels 剪片）**：
+   - **主 Skill (`creator-transcribe`)**：將本 Repo 中的 `skills/creator-transcribe/` 整個資料夾複製（或下載）至上述目標路徑，確保目標資料夾內直接包含 `SKILL.md`、`scripts/`、`prompts/`、`config.example.json`。
+   - **搭配 Skill (`reels-clipper`，官方單一正本)**：同時從 `https://github.com/hsuliang/reels-clipper-skill` 下載最新版，安裝到同層級的 `reels-clipper` 資料夾（例如 macOS/Linux：`~/.gemini/antigravity/skills/reels-clipper`；Windows：`%USERPROFILE%\.gemini\antigravity\skills\reels-clipper`），確保永遠與最新官方版同步。
 3. **執行跨平台環境安裝腳本**：
    - 切換工作目錄至已安裝的 `creator-transcribe` 資料夾，執行：
      - macOS / Linux：`python3 scripts/setup.py`
@@ -83,9 +84,10 @@
 
 ### 步驟
 
-1. **下載本 Repo**
+1. **下載本 Repo（並可選配一起下載 `reels-clipper`）**
    ```bash
    git clone https://github.com/hsuliang/creator-transcribe-skill.git
+   git clone https://github.com/hsuliang/reels-clipper-skill.git
    ```
 
 2. **將 Skill 放到你的 AI 工具資料夾**（以 Antigravity 全域 Skill 為例）
@@ -93,6 +95,7 @@
      ```bash
      mkdir -p ~/.gemini/antigravity/skills
      cp -R creator-transcribe-skill/skills/creator-transcribe ~/.gemini/antigravity/skills/
+     cp -R reels-clipper-skill ~/.gemini/antigravity/skills/reels-clipper
      cd ~/.gemini/antigravity/skills/creator-transcribe
      python3 scripts/setup.py --init-config
      ```
@@ -100,6 +103,7 @@
      ```powershell
      New-Item -ItemType Directory -Force "$env:USERPROFILE\.gemini\antigravity\skills"
      Copy-Item -Recurse "creator-transcribe-skill\skills\creator-transcribe" "$env:USERPROFILE\.gemini\antigravity\skills\"
+     Copy-Item -Recurse "reels-clipper-skill" "$env:USERPROFILE\.gemini\antigravity\skills\reels-clipper"
      Set-Location "$env:USERPROFILE\.gemini\antigravity\skills\creator-transcribe"
      $env:PYTHONUTF8=1
      py scripts/setup.py --init-config
@@ -210,8 +214,8 @@
    - macOS / Linux：`./.venv/bin/python scripts/generate_images.py "<out_dir>" --types "yt,carousel"`
    - Windows：`.\.venv\Scripts\python.exe scripts/generate_images.py "<out_dir>" --types "yt,carousel"`
 
-### 4. Reels 短影音原音剪片與 `reels-clipper` 選配接棒
-- 若你的 AI Agent 環境已安裝 **`reels-clipper`** Skill，結案勾選 Reels 時會自動帶入已校對好的 `.srt` 與原音檔直接接棒（免重轉錄、先審分鏡腳本表再生圖出片）。
+### 4. Reels 短影音原音剪片與 `reels-clipper` 連動安裝
+- 本安裝 SOP 會自動連帶安裝官方單一正本 **[reels-clipper-skill](https://github.com/hsuliang/reels-clipper-skill)**，確保永遠同步最新版本；結案勾選 Reels 時會自動帶入已校對好的 `.srt` 與原音檔直接接棒（免重轉錄、先審分鏡腳本表再生圖出片）。
 - 若未安裝 `reels-clipper`，系統會自動使用內建的 `scripts/render_reels.py` 合成 9:16 MP4（支援原音配音、Pillow 底部安全區同步字幕，以及 `./inbox/bgm/` 柔和輕音樂鋪底）。
 
 ---
@@ -221,6 +225,7 @@
 - **`v2.2.0`**（2026-12-12）：
   - **戰情室新增「預計上架時間」頂部卡片**：當使用者告知預計上架時間（支援 `--publish-at` 或第 3 步挑標題時選填詢問；若只給日期會自動追問時間），於戰情室「一、9 組爆款主題與標題建議」上方自動顯示 `📅 預計上架時間：yyyy/mm/dd hh:mm` 卡片與一鍵複製鈕；未提供則不顯示。
   - **新增選配「Google 雲端硬碟同步」整合**：`config.json` 新增 `integrations.google_drive`（預設關閉，可填 `folder_id` 透過 `gdrive` CLI 上傳或填 `local_sync_dir` 本機同步），並納入結案成果報告回報。
+  - **SOP 連動安裝 `reels-clipper-skill`**：安裝流程支援一次自動連帶從 [hsuliang/reels-clipper-skill](https://github.com/hsuliang/reels-clipper-skill) 安裝最新單一正本 `reels-clipper`，免重複維護副本。
 - **`v2.1.0`**（2026-12-10）：
   - **SRT 字幕 6 項自動健檢與修復關卡**：每次產出與最終交付前自動檢查並修復時間碼重疊、強制相鄰至少 40ms 安全間距、合併孤兒標點與 1～2 字破詞尾巴、延長極短閃現句，並支援獨立指令 `scripts/subtitles.py --check-srt / --fix-srt`。
   - **視覺提示詞精簡與排序優化**：改為 **1. YT 封面 → 2. 社群輪播圖（4 張）→ 3. 資訊圖表（繁體中文版）→ 4. Reels 上架文案**；移除重複的 Reels 5 張靜態分鏡與英文資訊圖表，並精簡 YT 簡介（移除各章節重點導覽）。
