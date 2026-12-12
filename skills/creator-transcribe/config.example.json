@@ -73,6 +73,11 @@
       "enabled": false,
       "archive_dir": "./archive",
       "auto_push": false
+    },
+    "google_drive": {
+      "enabled": false,
+      "folder_id": "",
+      "local_sync_dir": ""
     }
   },
   "visual_generation": {

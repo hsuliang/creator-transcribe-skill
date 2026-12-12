@@ -324,6 +324,18 @@ def _resolve_fb_brand_meta(cfg: dict, detected_series_name: str) -> tuple[str, s
     return header_line, engagement_line, cta_line, default_hash
 
 
+def _normalize_publish_at(raw: str) -> str:
+    """Normalize publish datetime string into yyyy/mm/dd hh:mm (24-hour)."""
+    s = (raw or "").strip()
+    if not s:
+        return ""
+    m = re.match(r"^(\d{4})[-/](\d{1,2})[-/](\d{1,2})[T\s]+(\d{1,2}):(\d{2})(?::\d{2})?$", s)
+    if m:
+        y, mo, d, hh, mm = (int(x) for x in m.groups())
+        return f"{y:04d}/{mo:02d}/{d:02d} {hh:02d}:{mm:02d}"
+    return s
+
+
 def _build_seo_geo_jsonld(
     *,
     post_title: str,
@@ -910,6 +922,7 @@ def run_stage2(
             requested_model=creative_model,
         )
 
+    publish_at_norm = _normalize_publish_at(cfg.get("_publish_at") or "")
     warroom_html = build_all_in_one_warroom_html(
         stem=stem,
         readable_txt=readable_full_txt,
@@ -924,6 +937,7 @@ def run_stage2(
         visual_raw=visual_md,
         out_dir=str(out_dir),
         brand_name=brand.get("brand_name", ""),
+        publish_at=publish_at_norm,
     )
     warroom_path = out_dir / f"{stem}_全媒體創作戰情室.html"
     warroom_path.write_text(warroom_html, encoding="utf-8")
@@ -1132,7 +1146,14 @@ def _build_completion_report(
     else:
         github_status = {"enabled": False, "archived": False, "summary": "未啟用（config.json 中 integrations.github_archive.enabled = false）"}
 
-    uploads = {"blogger": blogger_status, "github_archive": github_status}
+    gd_cfg = integrations.get("google_drive") or {}
+    if gd_cfg.get("enabled", False):
+        gd_target = gd_cfg.get("local_sync_dir") or gd_cfg.get("folder_id") or "（尚未填寫目標資料夾）"
+        gdrive_status = {"enabled": True, "summary": f"已啟用（目標：`{gd_target}`，交由 Agent 完成雲端硬碟同步並回報結果）"}
+    else:
+        gdrive_status = {"enabled": False, "summary": "未啟用（config.json 中 integrations.google_drive.enabled = false）"}
+
+    uploads = {"blogger": blogger_status, "github_archive": github_status, "google_drive": gdrive_status}
 
     # Render Markdown report
     md_lines = [
@@ -1152,6 +1173,7 @@ def _build_completion_report(
         "## 2. ☁️ 上傳與整合同步狀態",
         f"- **Google Blogger**：{blogger_status['summary']}",
         f"- **GitHub 歸檔**：{github_status['summary']}",
+        f"- **Google 雲端硬碟**：{gdrive_status['summary']}",
         "",
         f"## 3. 🧩 戰情室六大區塊完成度（{len(completed_sections)}/{len(warroom_sections)} 完成）",
     ])
@@ -1318,6 +1340,7 @@ def run_assemble(
         f"[YT_DESC_START]\n{yt_desc_plain}\n[YT_DESC_END]"
     )
 
+    publish_at_norm = _normalize_publish_at(cfg.get("_publish_at") or agent_creative.get("publish_at") or "")
     warroom_html = build_all_in_one_warroom_html(
         stem=stem,
         readable_txt=readable_full_txt,
@@ -1332,6 +1355,7 @@ def run_assemble(
         visual_raw=agent_creative.get("visual_md") or "",
         out_dir=str(out_dir),
         brand_name=brand_name,
+        publish_at=publish_at_norm,
     )
     warroom_path = out_dir / f"{stem}_全媒體創作戰情室.html"
     warroom_path.write_text(warroom_html, encoding="utf-8")

@@ -117,6 +117,7 @@ def main() -> int:
     parser.add_argument("--ep", default="", help="指定集數編號（如 EP01）")
     parser.add_argument("--cta", default="", help="單次自訂 CTA 文字或 HTML")
     parser.add_argument("--yt-url", default="", help="嵌入 Blog 頂部之 YouTube 網址")
+    parser.add_argument("--publish-at", default="", help="預計上架時間（格式 yyyy/mm/dd hh:mm，顯示於戰情室標題區上方）")
     parser.add_argument("--pov", default="", help="文章敘事人稱（第一人稱 / 第三人稱）")
     parser.add_argument("--length", default="", help="文章字數深度")
     parser.add_argument("--h2-style", default="", help="段落 H2 標題風格")
@@ -192,6 +193,8 @@ def main() -> int:
         cfg["_ep_number"] = args.ep
     if args.yt_url:
         cfg["_blog_youtube_url"] = args.yt_url
+    if args.publish_at:
+        cfg["_publish_at"] = args.publish_at
     if args.pov:
         creative["blog_pov"] = args.pov
     if args.length:

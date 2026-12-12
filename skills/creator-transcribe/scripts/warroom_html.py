@@ -213,6 +213,7 @@ def build_all_in_one_warroom_html(
     visual_raw: str = "",
     out_dir: str = "",
     brand_name: str = "",
+    publish_at: str = "",
 ) -> str:
     """Build white-label standalone interactive one-page warroom HTML with one-click copy buttons."""
     seo_data = seo_data or {}
@@ -314,6 +315,15 @@ def build_all_in_one_warroom_html(
     faq_count = len(seo_data.get("faq_items") or [])
 
     sections_html = []
+
+    publish_at_clean = (publish_at or "").strip()
+    if publish_at_clean:
+        sections_html.append(
+            '<div id="sec-publish-at" style="background:linear-gradient(135deg, #fff8e1 0%, #fffde7 100%); border:1px solid #ffe082; border-left:5px solid #f57c00; border-radius:12px; padding:14px 18px; margin-bottom:16px; box-shadow:0 2px 6px rgba(0,0,0,0.04); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">'
+            f'<div style="font-size:16px; font-weight:bold; color:#e65100;">📅 預計上架時間：{html_escape(publish_at_clean)}</div>'
+            + build_copy_btn_html(publish_at_clean, "📋 複製上架時間", bg="#f57c00", small=True)
+            + "</div>"
+        )
 
     if titles_plain:
         sections_html.append(

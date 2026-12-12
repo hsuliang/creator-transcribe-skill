@@ -66,7 +66,7 @@ description: 跨平台（macOS & Windows）本機語音轉錄、全媒體創作�
   - 引擎與模型：`--engine auto|mlx|faster-whisper`、`--model auto|large-v3|large-v3-turbo|medium|small`、`--language zh`
   - 模組開關：`--only-srt`、`--no-blog`、`--no-social`、`--no-visual`
   - 視覺與品牌：`--speaker-ref`、`--mascot-ref`、`--logo-ref`、`--no-logo`、`--visual-style`（總風格）與分圖種獨立覆寫：`--yt-style`、`--carousel-style`、`--infographic-style`、`--reels-style`
-  - 整合與輸出：`--yt-url`、`--series`、`--ep`、`--cta`、`--enable-blogger`、`--no-blogger`、`--blogger-publish`、`--archive-name`、`--out`
+  - 整合與輸出：`--yt-url`、`--publish-at`（預計上架時間 `yyyy/mm/dd hh:mm`，顯示於戰情室標題區上方）、`--series`、`--ep`、`--cta`、`--enable-blogger`、`--no-blogger`、`--blogger-publish`、`--archive-name`、`--out`
 
 ---
 
@@ -84,6 +84,7 @@ description: 跨平台（macOS & Windows）本機語音轉錄、全媒體創作�
      - 本集是否有要嵌入 Blog 的 **YouTube 網址**？（沒有可回「無」）
      - 視覺生圖提示詞是否要指定主角的 **`@代號`**？（沒有則依逐字稿特徵描述）
      - **視覺生圖風格（選填）**：沿用預設（自動智慧匹配），或本集指定風格？（可統一指定，或分開指定如：`封面寫實、輪播日系插畫、資訊圖表手繪筆記、Reels 3D風`；常用選項：自動匹配／Q版手繪插畫／現代極簡扁平／日系粉彩繪本／手繪筆記塗鴉／3D黏土公仔／電影級寫實／自訂）
+     - **預計上架時間（選填）**：這集有預計上架時間嗎？（格式 `yyyy/mm/dd hh:mm`，例如 `2026/12/15 20:00`；沒有可略過。⚠️ 若使用者只講日期沒講時間，務必先追問幾點幾分再寫入 `publish_at`！）
 
 - **軌道 B（僅當使用者指定 API 模式）**：
   - 執行 `scripts/run.py "<source>" --stage 1 [參數]`，完成後列出 `STAGE1_TITLES_JSON` 的 9 組標題。
@@ -95,7 +96,7 @@ description: 跨平台（macOS & Windows）本機語音轉錄、全媒體創作�
 - **軌道 A（預設）**：
   1. 讀取 `config.json`（特別是 `brand` 區塊）、`{作品名稱}.txt`、`_meta/stage1_state.json` 的帶時間碼字幕，以及 `prompts/` 下的 `yt_desc.txt`、`blog.txt`、`social.txt`、`visual.txt` 與 `series_cta.json`（或 `.example.json`）。
   2. 嚴格依照提示詞規格與 `brand` 設定產出完整內容，寫入 `{out_dir}/_meta/agent_creative.json`，包含欄位：
-     - `best_title`、`blog_title`、`series_key`、`custom_cta_html`
+     - `best_title`、`blog_title`、`publish_at`（若有提供預計上架時間則填 `yyyy/mm/dd hh:mm`，無則留空）、`series_key`、`custom_cta_html`
      - `titles_only_raw`（完整 9 組標題）
      - `yt_desc_plain`（含 `【📌 本集精華簡介】`、`【✨ 本集三大核心重點】`、`【⏱️ 時間軸章節快速跳轉】` 3 大區塊，不需輸出各章節重點導覽）、`yt_chapters_plain`
      - `body_html`（深度專欄，含開頭 30 秒精華導讀卡片、4~6 個 `<h2>` 與 `<hr>`（每段首句採 **GEO 答案前置＋明確主詞**）、2 處齊左粗體不斜體 `<blockquote>`、文末重點回顧 `<table>`，以及 **「❓ 常見問題（FAQ）」3～5 題**）
@@ -120,6 +121,9 @@ description: 跨平台（macOS & Windows）本機語音轉錄、全媒體創作�
    - 明確列出輸出資料夾與「黃金三檔」（`.srt`、`.txt`、`_全媒體創作戰情室.html`）的完整路徑與檔案大小（若為 `--only-srt` 模式，則列出 `.srt` 與 `.txt` 路徑並說明未產出戰情室）。
 2. **☁️ 上傳與歸檔狀態**：
    - **Google Blogger**：明確回報是「✅ 已推送草稿／已發布（附網誌名稱、Post ID 與連結）」、「未啟用（已關閉）」，還是「⚠️ 推送失敗（附原因）」。
+   - **Google 雲端硬碟（選配）**：
+     - 若 `config.json` 的 `integrations.google_drive.enabled` 為 `true`：將本集產出交付檔（黃金三檔與生圖／Reels 成品，排除 `_meta/`）複製至 `local_sync_dir/{作品名稱}/`（若有設定且存在），或透過 `gdrive` CLI 上傳至 `folder_id` 下的 `{作品名稱}` 子資料夾，並於成果報告回報同步結果。
+     - 若為 `false`（預設），簡要回報「Google 雲端硬碟同步目前為關閉狀態」。
    - **GitHub 歸檔**：
      - 若 `config.json` 的 `integrations.github_archive.enabled` 為 `true`：確認戰情室已複製到 `archive_dir`（若未指定檔名，先詢問使用者檔名）；若 `auto_push` 為 `true`，於使用者確認後執行 `git add` / `git commit` / `git push` 並回報推送結果。
      - 若為 `false`（預設），簡要回報「GitHub 歸檔目前為關閉狀態」，不執行任何 Git 操作。

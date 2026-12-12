@@ -166,6 +166,11 @@
       "enabled": false,
       "archive_dir": "./archive",
       "auto_push": false
+    },
+    "google_drive": {
+      "enabled": false,
+      "folder_id": "",
+      "local_sync_dir": ""
     }
   },
   "visual_generation": {
@@ -213,6 +218,9 @@
 
 ## 📜 版本紀錄（Changelog）
 
+- **`v2.2.0`**（2026-12-12）：
+  - **戰情室新增「預計上架時間」頂部卡片**：當使用者告知預計上架時間（支援 `--publish-at` 或第 3 步挑標題時選填詢問；若只給日期會自動追問時間），於戰情室「一、9 組爆款主題與標題建議」上方自動顯示 `📅 預計上架時間：yyyy/mm/dd hh:mm` 卡片與一鍵複製鈕；未提供則不顯示。
+  - **新增選配「Google 雲端硬碟同步」整合**：`config.json` 新增 `integrations.google_drive`（預設關閉，可填 `folder_id` 透過 `gdrive` CLI 上傳或填 `local_sync_dir` 本機同步），並納入結案成果報告回報。
 - **`v2.1.0`**（2026-12-10）：
   - **SRT 字幕 6 項自動健檢與修復關卡**：每次產出與最終交付前自動檢查並修復時間碼重疊、強制相鄰至少 40ms 安全間距、合併孤兒標點與 1～2 字破詞尾巴、延長極短閃現句，並支援獨立指令 `scripts/subtitles.py --check-srt / --fix-srt`。
   - **視覺提示詞精簡與排序優化**：改為 **1. YT 封面 → 2. 社群輪播圖（4 張）→ 3. 資訊圖表（繁體中文版）→ 4. Reels 上架文案**；移除重複的 Reels 5 張靜態分鏡與英文資訊圖表，並精簡 YT 簡介（移除各章節重點導覽）。
