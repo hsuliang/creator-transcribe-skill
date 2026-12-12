@@ -22,6 +22,7 @@
     "output_dir": "./output",
     "inbox_dir": "./inbox",
     "character_refs_dir": "./inbox/characters",
+    "style_refs_dir": "./inbox/styles",
     "bgm_dir": "./inbox/bgm"
   },
   "asr": {

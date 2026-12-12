@@ -1,7 +1,7 @@
 ---
 name: creator-transcribe
-version: 2.0.0
-description: 跨平台（macOS & Windows）本機語音轉錄、全媒體創作戰情室與三軌視覺生圖 Agent（v2.0.0）。當使用者丟入本機影音檔（mp4/mov/mp3/m4a/wav）、YouTube 網址，或現成 SRT/VTT/TXT 字幕文稿，並要求轉錄、產出字幕、順稿、全媒體創作戰情室，或結案接續生圖與 Reels 剪片時觸發。
+version: 2.3.0
+description: 跨平台（macOS & Windows）本機語音轉錄、全媒體創作戰情室與四軌視覺生圖 Agent（v2.3.0）。當使用者丟入本機影音檔（mp4/mov/mp3/m4a/wav）、YouTube 網址，或現成 SRT/VTT/TXT 字幕文稿，並要求轉錄、產出字幕、順稿、全媒體創作戰情室，或結案接續生圖與 Reels 剪片時觸發。
 ---
 
 # Creator Transcribe v2.0.0 — 跨平台語音轉錄與全媒體創作戰情室
@@ -151,9 +151,10 @@ description: 跨平台（macOS & Windows）本機語音轉錄、全媒體創作�
    - `資訊圖表`（3:4，1 張）
    - `先不用，直接結案`
 2. **靜態圖卡生圖方式（單選，勾選 YT 封面／輪播圖／資訊圖表時適用）**：
-   - **1. Gemini（網頁版）**：透過內建瀏覽器操作 `gemini.google.com` 逐張生圖下載；若 `paths.character_refs_dir`（預設 `./inbox/characters/`）有對應角色參考圖（如 `Speaker.png`），僅第 1 張上傳、後續文字沿用。
-   - **2. ChatGPT（網頁版）**：透過內建瀏覽器操作 `chatgpt.com`；優先查詢 `config.json` 中 `visual_generation.chatgpt_projects[series_key]` 自動路由至對應專案與固定對話（未設定時先詢問使用者專案與對話名稱）。
-   - **3. API Key（全自動腳本，預設 `gemini-3.1-flash-image-preview` 1K）**：讀取 `SKILL_DIR/.env` 的 `GEMINI_IMAGE_API_KEY`（未設則沿用 `GEMINI_API_KEY`），執行跨平台批次生圖腳本（自動夾帶 `character_refs_dir` 角色參考圖）：
+   - **1. Antigravity 內建生圖（推薦！免 API Key、免開瀏覽器、0 彈窗）**：直接呼叫內建 `image-generator` 子代理逐張生圖；自動帶入 `paths.character_refs_dir`（預設 `./inbox/characters/`）的角色母版圖與 `paths.style_refs_dir`（預設 `./inbox/styles/`）的風格參考圖，亦支援使用者於對話中直接上傳臨時參考圖；多張輪播圖時第 2～4 張可帶入第 1 張成圖維持風格與角色一致，完成後自動複製至標準歸檔路徑。
+   - **2. Gemini（網頁版）**：透過內建瀏覽器操作 `gemini.google.com` 逐張生圖下載；若 `paths.character_refs_dir` 有對應角色參考圖，僅第 1 張上傳、後續文字沿用。
+   - **3. ChatGPT（網頁版）**：透過內建瀏覽器操作 `chatgpt.com`；優先查詢 `config.json` 中 `visual_generation.chatgpt_projects[series_key]` 自動路由至對應專案與固定對話（未設定時先詢問使用者專案與對話名稱）。
+   - **4. API Key（全自動腳本，預設 `gemini-3.1-flash-image-preview` 1K）**：讀取 `SKILL_DIR/.env` 的 `GEMINI_IMAGE_API_KEY`（未設則沿用 `GEMINI_API_KEY`），執行跨平台批次生圖腳本（自動夾帶 `character_refs_dir` 角色參考圖）：
      - macOS / Linux：`./.venv/bin/python scripts/generate_images.py "<out_dir>" --types "yt,carousel"`
      - Windows：`.\.venv\Scripts\python.exe scripts/generate_images.py "<out_dir>" --types "yt,carousel"`
 3. **標準歸檔位置**（一律存於黃金三檔同一資料夾 `{out_dir}/`）：

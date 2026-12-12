@@ -1,6 +1,6 @@
-# 🎙️ Creator Transcribe Skill (`v2.0.0`)
+# 🎙️ Creator Transcribe Skill (`v2.3.0`)
 
-[![Version](https://img.shields.io/badge/version-v2.0.0-00897b)](https://github.com/hsuliang/creator-transcribe-skill/releases)
+[![Version](https://img.shields.io/badge/version-v2.3.0-00897b)](https://github.com/hsuliang/creator-transcribe-skill/releases)
 [![Cross-Platform Skill CI](https://github.com/hsuliang/creator-transcribe-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/hsuliang/creator-transcribe-skill/actions/workflows/ci.yml)
 
 **跨平台（macOS & Windows）本機語音轉錄與全媒體創作戰情室 AI Agent Skill**
@@ -31,7 +31,7 @@
 - **內建「品牌設定區」與「分圖種獨立風格」**：只需修改 `config.json`，就能自訂品牌名稱、口吻風格、Logo／角色 `@代號`，還能讓 **YT 封面、社群輪播圖、資訊圖表與 Reels 各自指定不同的視覺風格**（也可在挑標題時單集臨時指定）。
 - **交付前 6 項 SRT 字幕自動健檢與修復**：產出與交付前自動消除時間碼重疊、確保相鄰字幕至少 40ms 安全時間差、合併孤兒標點與破詞尾巴，也提供獨立指令 `scripts/subtitles.py --fix-srt` 一鍵修復現有字幕檔。
 - **結案自動產出「完整成果報告」**：每次任務結束自動彙整檔案存放位置、Blogger／GitHub 上傳狀態，以及戰情室六大區塊各自完成度與 SRT 健檢結果（哪些已做好、哪些未完成一目了然）。
-- **🆕 黃金三檔後一鍵視覺生圖與 Reels 短影音**：產出戰情室後自動詢問是否接續繪製 **YT 封面／社群輪播圖（4 張）／Reels 短影音／資訊圖表（可複選）**，支援 **1. Gemini 網頁版 / 2. ChatGPT 網頁版（可配專案路由） / 3. Gemini Image API Key（預設 `gemini-3.1-flash-image-preview` 1K）** 三軌引擎＋本機角色母版自動配對；Reels 優先接棒 `reels-clipper`（自動帶入 Reels 專屬風格；未安裝時自動回退內建 `scripts/render_reels.py` 原音＋同步字幕剪片）。
+- **🆕 黃金三檔後一鍵視覺生圖（四軌引擎）與 Reels 短影音**：產出戰情室後自動詢問是否接續繪製 **YT 封面／社群輪播圖（4 張）／Reels 短影音／資訊圖表（可複選）**，支援 **1. Antigravity 內建生圖（推薦！免 API Key、免開瀏覽器、0 彈窗、支援本機角色母版＋風格參考圖模仿） / 2. Gemini 網頁版 / 3. ChatGPT 網頁版（可配專案路由） / 4. Gemini Image API Key（預設 `gemini-3.1-flash-image-preview` 1K）** 四軌引擎；Reels 優先接棒 `reels-clipper`（自動帶入 Reels 專屬風格；未安裝時自動回退內建 `scripts/render_reels.py` 原音＋同步字幕剪片）。
 - **隱私與安全設計**：所有個人設定、詞庫與金鑰皆排除於 Git 之外，未來更新 Skill 程式碼不會覆蓋你的個人設定。
 
 ---
@@ -144,6 +144,7 @@
     "output_dir": "./output",
     "inbox_dir": "./inbox",
     "character_refs_dir": "./inbox/characters",
+    "style_refs_dir": "./inbox/styles",
     "bgm_dir": "./inbox/bgm"
   },
   "asr": {
@@ -222,6 +223,8 @@
 
 ## 📜 版本紀錄（Changelog）
 
+- **`v2.3.0`**（2026-12-12）：
+  - **新增「Antigravity 內建生圖（`image-generator`）」升級為四軌生圖引擎**：免外部 API Key、免開瀏覽器、0 次上傳彈窗，並同時支援讀取本機角色母版（`paths.character_refs_dir`）、風格參考圖庫（`paths.style_refs_dir`）與對話臨時上傳圖片進行角色保留與風格模仿。
 - **`v2.2.0`**（2026-12-12）：
   - **戰情室新增「預計上架時間」頂部卡片**：當使用者告知預計上架時間（支援 `--publish-at` 或第 3 步挑標題時選填詢問；若只給日期會自動追問時間），於戰情室「一、9 組爆款主題與標題建議」上方自動顯示 `📅 預計上架時間：yyyy/mm/dd hh:mm` 卡片與一鍵複製鈕；未提供則不顯示。
   - **新增選配「Google 雲端硬碟同步」整合（含防重複建夾冪等檢查）**：`config.json` 新增 `integrations.google_drive`（預設關閉，可填 `folder_id` 透過 `gdrive` CLI 上傳或填 `local_sync_dir` 本機同步；建夾前自動檢查同名資料夾避免重複），並納入結案成果報告回報。
