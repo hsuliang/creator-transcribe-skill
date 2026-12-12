@@ -224,7 +224,8 @@
 
 - **`v2.2.0`**（2026-12-12）：
   - **戰情室新增「預計上架時間」頂部卡片**：當使用者告知預計上架時間（支援 `--publish-at` 或第 3 步挑標題時選填詢問；若只給日期會自動追問時間），於戰情室「一、9 組爆款主題與標題建議」上方自動顯示 `📅 預計上架時間：yyyy/mm/dd hh:mm` 卡片與一鍵複製鈕；未提供則不顯示。
-  - **新增選配「Google 雲端硬碟同步」整合**：`config.json` 新增 `integrations.google_drive`（預設關閉，可填 `folder_id` 透過 `gdrive` CLI 上傳或填 `local_sync_dir` 本機同步），並納入結案成果報告回報。
+  - **新增選配「Google 雲端硬碟同步」整合（含防重複建夾冪等檢查）**：`config.json` 新增 `integrations.google_drive`（預設關閉，可填 `folder_id` 透過 `gdrive` CLI 上傳或填 `local_sync_dir` 本機同步；建夾前自動檢查同名資料夾避免重複），並納入結案成果報告回報。
+  - **Blog 導讀卡片 YouTube 時間軸自動超連結**：當有提供 YouTube 網址時，自動將「影片時間軸快速跳轉」清單內的 `00:00` 升級為可點擊直達該秒數的 `youtu.be/{id}?t=...` 超連結。
   - **SOP 連動安裝 `reels-clipper-skill`**：安裝流程支援一次自動連帶從 [hsuliang/reels-clipper-skill](https://github.com/hsuliang/reels-clipper-skill) 安裝最新單一正本 `reels-clipper`，免重複維護副本。
 - **`v2.1.0`**（2026-12-10）：
   - **SRT 字幕 6 項自動健檢與修復關卡**：每次產出與最終交付前自動檢查並修復時間碼重疊、強制相鄰至少 40ms 安全間距、合併孤兒標點與 1～2 字破詞尾巴、延長極短閃現句，並支援獨立指令 `scripts/subtitles.py --check-srt / --fix-srt`。

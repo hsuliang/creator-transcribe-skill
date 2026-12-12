@@ -388,6 +388,46 @@ def _build_seo_geo_jsonld(
     return f'<script type="application/ld+json">\n{json_str}\n</script>'
 
 
+def _linkify_blog_timestamps(html_str: str, yt_id: str) -> str:
+    """Upgrade MM:SS / HH:MM:SS items inside the '影片時間軸快速跳轉' <ul> into clickable YouTube links."""
+    if not html_str or not yt_id:
+        return html_str
+
+    def _to_seconds(ts_str: str) -> int:
+        parts = [int(p) for p in ts_str.split(":")]
+        if len(parts) == 3:
+            return parts[0] * 3600 + parts[1] * 60 + parts[2]
+        return parts[0] * 60 + parts[1]
+
+    def _replace_ul(match: re.Match) -> str:
+        prefix, ul_body, suffix = match.group(1), match.group(2), match.group(3)
+
+        def _replace_li(li_m: re.Match) -> str:
+            open_li, ts_str, rest = li_m.group(1), li_m.group(2), li_m.group(3)
+            sec = _to_seconds(ts_str)
+            link = (
+                f'<a href="https://youtu.be/{yt_id}?t={sec}" target="_blank" '
+                f'rel="noopener noreferrer" style="color:#00796b; font-weight:bold; text-decoration:none;">'
+                f"{ts_str}</a>"
+            )
+            return f"{open_li}{link}{rest}"
+
+        new_ul_body = re.sub(
+            r"(<li[^>]*>\s*)(?!<a\b)(\d{1,2}:\d{2}(?::\d{2})?)(\s+)",
+            _replace_li,
+            ul_body,
+        )
+        return f"{prefix}{new_ul_body}{suffix}"
+
+    return re.sub(
+        r"(影片時間軸快速跳轉\s*</b>\s*<ul[^>]*>)(.*?)(</ul>)",
+        _replace_ul,
+        html_str,
+        count=1,
+        flags=re.S,
+    )
+
+
 def _normalize_blog_blockquotes(html_str: str) -> str:
     """Force all <blockquote> elements to be left-aligned, non-italic, and bold."""
     if not html_str:
@@ -830,6 +870,7 @@ def run_stage2(
         )
         body_html = re.sub(r"^```html\s*|\s*```$", "", body_html, flags=re.I).strip()
         body_html = _normalize_blog_blockquotes(body_html)
+        body_html = _linkify_blog_timestamps(body_html, job_yt_id)
 
         seo_data = {
             "post_title": best_title,
@@ -1205,6 +1246,7 @@ def _validate_agent_creative(agent_creative: dict, strict_length: bool = True) -
     """Validate Track A agent_creative.json before assembling the warroom HTML."""
     errors = []
     body_html = _normalize_blog_blockquotes((agent_creative.get("body_html") or "").strip())
+    body_html = _linkify_blog_timestamps(body_html, job_yt_id)
     if not body_html:
         errors.append("缺少 body_html（Blog 正文）")
     else:
@@ -1308,6 +1350,7 @@ def run_assemble(
     final_post_title = _format_blog_post_title(raw_blog_t, series_prefix, cfg.get("_ep_number", ""))
 
     body_html = _normalize_blog_blockquotes((agent_creative.get("body_html") or "").strip())
+    body_html = _linkify_blog_timestamps(body_html, job_yt_id)
     blog_html_final = ""
     if body_html:
         yt_iframe_html = (

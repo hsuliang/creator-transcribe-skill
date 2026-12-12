@@ -99,7 +99,7 @@ description: 跨平台（macOS & Windows）本機語音轉錄、全媒體創作�
      - `best_title`、`blog_title`、`publish_at`（若有提供預計上架時間則填 `yyyy/mm/dd hh:mm`，無則留空）、`series_key`、`custom_cta_html`
      - `titles_only_raw`（完整 9 組標題）
      - `yt_desc_plain`（含 `【📌 本集精華簡介】`、`【✨ 本集三大核心重點】`、`【⏱️ 時間軸章節快速跳轉】` 3 大區塊，不需輸出各章節重點導覽）、`yt_chapters_plain`
-     - `body_html`（深度專欄，含開頭 30 秒精華導讀卡片、4~6 個 `<h2>` 與 `<hr>`（每段首句採 **GEO 答案前置＋明確主詞**）、2 處齊左粗體不斜體 `<blockquote>`、文末重點回顧 `<table>`，以及 **「❓ 常見問題（FAQ）」3～5 題**）
+     - `body_html`（深度專欄，含開頭 30 秒精華導讀卡片〔有真實時間碼時必含 `<b>⏱️ 影片時間軸快速跳轉</b>` 清單；若有提供 YT 網址，系統組裝時會自動升級為可點擊的 YouTube 時間碼超連結〕、4~6 個 `<h2>` 與 `<hr>`（每段首句採 **GEO 答案前置＋明確主詞**）、2 處齊左粗體不斜體 `<blockquote>`、文末重點回顧 `<table>`，以及 **「❓ 常見問題（FAQ）」3～5 題**）
      - `seo_data`（`seo_title`、`meta_description`、`tldr_summary`、`slug`、`labels`、`core_keywords`、`long_tail_keywords`、`faq_items`；系統會自動組裝 Schema.org `Article`＋`FAQPage` JSON-LD 並依 `blog_embed_jsonld` 設定內嵌於 Blog HTML 尾端）
      - `social_md`（須含 `[FB_POST_START]`、`[IG_POST_START]`、`[LINE_POST_START]` 拆卡標籤）
      - `visual_md`（須依序含三大視覺與 Reels 文案拆卡標籤：`[YT_THUMB_START]`、`[CAROUSEL_1_START]..[CAROUSEL_4_END]`、`[INFOGRAPHIC_ZH_START]`、`[REELS_CAPTION_START]`，不需輸出 Reels 5 張分鏡圖卡與英文資訊圖表；除非使用者指定或 `brand.include_logo_by_default` 為 `true`，預設不加 Logo）
@@ -123,6 +123,7 @@ description: 跨平台（macOS & Windows）本機語音轉錄、全媒體創作�
    - **Google Blogger**：明確回報是「✅ 已推送草稿／已發布（附網誌名稱、Post ID 與連結）」、「未啟用（已關閉）」，還是「⚠️ 推送失敗（附原因）」。
    - **Google 雲端硬碟（選配）**：
      - 若 `config.json` 的 `integrations.google_drive.enabled` 為 `true`：將本集產出交付檔（黃金三檔與生圖／Reels 成品，排除 `_meta/`）複製至 `local_sync_dir/{作品名稱}/`（若有設定且存在），或透過 `gdrive` CLI 上傳至 `folder_id` 下的 `{作品名稱}` 子資料夾，並於成果報告回報同步結果。
+     - **⚠️ 防重複建夾鐵律（冪等檢查）**：呼叫 `gdrive mutate mkdir` 前（包含任何錯誤重試前），**必須先執行 `gdrive readonly ls <parent_id> --json` 檢查是否已存在同名資料夾**，存在就直接沿用該 `id`，絕不盲目新建；且 `gdrive mutate mkdir` / `upload` 回傳為純文字，**不可對其輸出直接做 `json.loads()`**，以免建夾成功卻因解析失敗重試而產生重複空資料夾。上傳檔案前亦建議先比對同名檔案，已存在則改用 `gdrive mutate update <file_id> <path>` 覆蓋更新。
      - 若為 `false`（預設），簡要回報「Google 雲端硬碟同步目前為關閉狀態」。
    - **GitHub 歸檔**：
      - 若 `config.json` 的 `integrations.github_archive.enabled` 為 `true`：確認戰情室已複製到 `archive_dir`（若未指定檔名，先詢問使用者檔名）；若 `auto_push` 為 `true`，於使用者確認後執行 `git add` / `git commit` / `git push` 並回報推送結果。
