@@ -1,6 +1,6 @@
-# 🎙️ Creator Transcribe Skill (`v2.3.0`)
+# 🎙️ Creator Transcribe Skill (`v2.4.0`)
 
-[![Version](https://img.shields.io/badge/version-v2.3.0-00897b)](https://github.com/hsuliang/creator-transcribe-skill/releases)
+[![Version](https://img.shields.io/badge/version-v2.4.0-00897b)](https://github.com/hsuliang/creator-transcribe-skill/releases)
 [![Cross-Platform Skill CI](https://github.com/hsuliang/creator-transcribe-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/hsuliang/creator-transcribe-skill/actions/workflows/ci.yml)
 
 **跨平台（macOS & Windows）本機語音轉錄與全媒體創作戰情室 AI Agent Skill**
@@ -31,7 +31,7 @@
 - **內建「品牌設定區」與「分圖種獨立風格」**：只需修改 `config.json`，就能自訂品牌名稱、口吻風格、Logo／角色 `@代號`，還能讓 **YT 封面、社群輪播圖、資訊圖表與 Reels 各自指定不同的視覺風格**（也可在挑標題時單集臨時指定）。
 - **交付前 6 項 SRT 字幕自動健檢與修復**：產出與交付前自動消除時間碼重疊、確保相鄰字幕至少 40ms 安全時間差、合併孤兒標點與破詞尾巴，也提供獨立指令 `scripts/subtitles.py --fix-srt` 一鍵修復現有字幕檔。
 - **結案自動產出「完整成果報告」**：每次任務結束自動彙整檔案存放位置、Blogger／GitHub 上傳狀態，以及戰情室六大區塊各自完成度與 SRT 健檢結果（哪些已做好、哪些未完成一目了然）。
-- **🆕 黃金三檔後一鍵視覺生圖（四軌引擎）與 Reels 短影音**：產出戰情室後自動詢問是否接續繪製 **YT 封面／社群輪播圖（4 張）／Reels 短影音／資訊圖表（可複選）**，支援 **1. Antigravity 內建生圖（推薦！免 API Key、免開瀏覽器、0 彈窗、支援本機角色母版＋風格參考圖模仿） / 2. Gemini 網頁版 / 3. ChatGPT 網頁版（可配專案路由） / 4. Gemini Image API Key（預設 `gemini-3.1-flash-image-preview` 1K）** 四軌引擎；Reels 優先接棒 `reels-clipper`（自動帶入 Reels 專屬風格；未安裝時自動回退內建 `scripts/render_reels.py` 原音＋同步字幕剪片）。
+- **🆕 黃金三檔後一鍵視覺生圖（四軌引擎）、Reels 短影音與簡報製作接棒**：產出戰情室後自動詢問是否接續繪製 **YT 封面／社群輪播圖（4 張）／Reels 短影音／資訊圖表／簡報製作（可複選）**，支援 **1. Antigravity 內建生圖（推薦！免 API Key、免開瀏覽器、0 彈窗、支援本機角色母版＋風格參考圖模仿） / 2. Gemini 網頁版 / 3. ChatGPT 網頁版（可配專案路由） / 4. Gemini Image API Key（預設 `gemini-3.1-flash-image-preview` 1K）** 四軌引擎；Reels 優先接棒 `reels-clipper`（未安裝時自動回退內建 `scripts/render_reels.py`）；簡報製作優先接棒 `alta-slides`（自動繼承本集順稿與角色風格，產出 16:9 簡報圖片／PPTX／Google Slides）。
 - **隱私與安全設計**：所有個人設定、詞庫與金鑰皆排除於 Git 之外，未來更新 Skill 程式碼不會覆蓋你的個人設定。
 
 ---
@@ -42,7 +42,7 @@
 
 ```text
 請讀取這個 GitHub Repo：https://github.com/hsuliang/creator-transcribe-skill
-請依照 README.md 中的「給 AI Agent 的自動安裝 SOP」，幫我把裡面的 creator-transcribe Skill（並連帶從 https://github.com/hsuliang/reels-clipper-skill 一併安裝 reels-clipper Skill）安裝到我的本機環境、建立 Python 虛擬環境並安裝套件，最後引導我完成品牌設定（config.json）。
+請依照 README.md 中的「給 AI Agent 的自動安裝 SOP」，幫我把裡面的 creator-transcribe Skill（並連帶從 https://github.com/hsuliang/reels-clipper-skill 安裝 reels-clipper Skill、從 https://github.com/hsuliang/alta-slides-skill 安裝 alta-slides Skill）安裝到我的本機環境、建立 Python 虛擬環境並安裝套件，最後引導我完成品牌設定（config.json）。
 ```
 
 ---
@@ -57,9 +57,10 @@
      - Windows：`%USERPROFILE%\.gemini\antigravity\skills\creator-transcribe`
    - **專案層級 Skill（僅限目前工作區）**：`<workspace>/.agent/skills/creator-transcribe`
    - **Claude Code 全域 Skill**：`~/.claude/skills/creator-transcribe`
-2. **取得 Skill 檔案（一次安裝兩顆 Skill：主戰情室 ＋ 進階 Reels 剪片）**：
+2. **取得 Skill 檔案（一次安裝三顆連動 Skill：主戰情室 ＋ Reels 剪片 ＋ 簡報製作）**：
    - **主 Skill (`creator-transcribe`)**：將本 Repo 中的 `skills/creator-transcribe/` 整個資料夾複製（或下載）至上述目標路徑，確保目標資料夾內直接包含 `SKILL.md`、`scripts/`、`prompts/`、`config.example.json`。
-   - **搭配 Skill (`reels-clipper`，官方單一正本)**：同時從 `https://github.com/hsuliang/reels-clipper-skill` 下載最新版，安裝到同層級的 `reels-clipper` 資料夾（例如 macOS/Linux：`~/.gemini/antigravity/skills/reels-clipper`；Windows：`%USERPROFILE%\.gemini\antigravity\skills\reels-clipper`），確保永遠與最新官方版同步。
+   - **搭配 Skill 1 (`reels-clipper`，官方單一正本)**：同時從 `https://github.com/hsuliang/reels-clipper-skill` 下載最新版，安裝到同層級的 `reels-clipper` 資料夾（例如 macOS/Linux：`~/.gemini/antigravity/skills/reels-clipper`；Windows：`%USERPROFILE%\.gemini\antigravity\skills\reels-clipper`），確保永遠與最新官方版同步。
+   - **搭配 Skill 2 (`alta-slides`，選配簡報接棒)**：可同步從 `https://github.com/hsuliang/alta-slides-skill` 下載並安裝 `skills/alta-slides` 至同層級的 `alta-slides` 資料夾，結案勾選「簡報製作」即可自動接棒產出 16:9 簡報圖片、PPTX 或 Google Slides。
 3. **執行跨平台環境安裝腳本**：
    - 切換工作目錄至已安裝的 `creator-transcribe` 資料夾，執行：
      - macOS / Linux：`python3 scripts/setup.py`
@@ -223,6 +224,10 @@
 
 ## 📜 版本紀錄（Changelog）
 
+- **`v2.4.0`**（2026-12-15）：
+  - **Facebook 貼文 Hashtag 排版優化**：於 `prompts/social.txt` 與 `scripts/ai_workbench.py`（`_ensure_fb_hashtag_blank_line`）雙重強制 Facebook 貼文最後一行 Hashtag 與前一行文章／CTA 之間至少空一行，貼上粉專更易讀。
+  - **結案流程整合 `alta-slides` 簡報製作接棒**：第 6 步結案清單新增 `簡報製作` 選項，若環境已安裝 [hsuliang/alta-slides-skill](https://github.com/hsuliang/alta-slides-skill) 即可自動帶入順稿與視覺風格接棒產出 `Slides/` 與 `_Slides.pptx`，並同步納入 Google Drive 上傳清單。
+  - **連動修復 `reels-clipper-skill` 第一格黑畫面**：同步更新搭配的 `reels-clipper-skill` 至 v3.6，移除開頭淡入黑影，讓 Reels MP4 第 0 幀直接呈現清晰封面。
 - **`v2.3.0`**（2026-12-12）：
   - **新增「Antigravity 內建生圖（`image-generator`）」升級為四軌生圖引擎**：免外部 API Key、免開瀏覽器、0 次上傳彈窗，並同時支援讀取本機角色母版（`paths.character_refs_dir`）、風格參考圖庫（`paths.style_refs_dir`）與對話臨時上傳圖片進行角色保留與風格模仿。
 - **`v2.2.0`**（2026-12-12）：

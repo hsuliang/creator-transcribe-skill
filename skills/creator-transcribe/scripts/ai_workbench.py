@@ -453,6 +453,23 @@ def _normalize_blog_blockquotes(html_str: str) -> str:
     return re.sub(r"<blockquote([^>]*)>", _fix_tag, html_str, flags=re.I)
 
 
+def _ensure_fb_hashtag_blank_line(social_md: str) -> str:
+    """Ensure at least one blank line separates the last hashtag line from the preceding line in FB post."""
+    if not social_md:
+        return social_md
+    m = re.search(r"(\[FB_POST_START\])([\s\S]*?)(\[FB_POST_END\])", social_md, re.I)
+    if not m:
+        return social_md
+    body = m.group(2).strip("\r\n")
+    lines = [ln.rstrip() for ln in body.splitlines()]
+    while lines and not lines[-1].strip():
+        lines.pop()
+    if len(lines) >= 2 and lines[-1].lstrip().startswith("#") and lines[-2].strip() != "":
+        lines.insert(-1, "")
+    new_body = "\n".join(lines)
+    return social_md[: m.start(2)] + "\n" + new_body + "\n" + social_md[m.end(2) :]
+
+
 def _archive_warroom_if_enabled(warroom_path: Path, cfg: dict, archive_name: str = "") -> str | None:
     """Optional GitHub archive copy configured under integrations.github_archive."""
     gh_cfg = (_get_integrations(cfg).get("github_archive") or {})
@@ -937,6 +954,7 @@ def run_stage2(
             system_instruction=sys_prompt_social,
             requested_model=creative_model,
         )
+        social_md = _ensure_fb_hashtag_blank_line(social_md)
 
     visual_md = ""
     if creative.get("generate_visual_prompts", True):
@@ -1393,7 +1411,7 @@ def run_assemble(
         blog_title=final_post_title,
         blog_html=blog_html_final,
         seo_data=seo_data,
-        social_raw=agent_creative.get("social_md") or "",
+        social_raw=_ensure_fb_hashtag_blank_line(agent_creative.get("social_md") or ""),
         visual_raw=agent_creative.get("visual_md") or "",
         out_dir=str(out_dir),
         brand_name=brand_name,
@@ -1426,7 +1444,7 @@ def run_assemble(
         yt_chapters_plain=yt_chapters_plain,
         blog_html=blog_html_final,
         seo_data=seo_data,
-        social_raw=agent_creative.get("social_md") or "",
+        social_raw=_ensure_fb_hashtag_blank_line(agent_creative.get("social_md") or ""),
         visual_raw=agent_creative.get("visual_md") or "",
         readable_txt=readable_full_txt,
         srt_txt=srt_text,

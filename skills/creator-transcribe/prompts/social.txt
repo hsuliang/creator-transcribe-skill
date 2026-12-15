@@ -8,7 +8,7 @@
    - 互動口號行（若有設定才放）：{fb_engagement_line}
    - 空一行後接正文：吸睛開頭鉤子 ＋ 故事引入 ＋ 3~5 點以 `▸` 開頭的核心重點 ＋ 文末引發留言的互動問句。
    - 結尾 CTA 行：{fb_cta_line}
-   - 最後一行放 3 個精準 Hashtag：{fb_brand_hashtag} #本集重點標籤1 #本集重點標籤2
+   - 空至少一行後，最後一行放 3 個精準 Hashtag：{fb_brand_hashtag} #本集重點標籤1 #本集重點標籤2（最後一行 Hashtag 與前一行文章／CTA 之間**必須至少空一行**）
 2. 在 `[IG_POST_START] ... [IG_POST_END]` 內輸出 Instagram 貼文：
    - 強化視覺感與 Emoji 排版、適合手機閱讀的短段落 ＋ 文末附上 8~10 個高觸及繁體中文 Hashtags（`#...`）。
 3. 在 `[LINE_POST_START] ... [LINE_POST_END]` 內輸出 LINE 社群／群組推播文案：

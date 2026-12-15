@@ -1,10 +1,10 @@
 ---
 name: creator-transcribe
-version: 2.3.0
-description: 跨平台（macOS & Windows）本機語音轉錄、全媒體創作戰情室與四軌視覺生圖 Agent（v2.3.0）。當使用者丟入本機影音檔（mp4/mov/mp3/m4a/wav）、YouTube 網址，或現成 SRT/VTT/TXT 字幕文稿，並要求轉錄、產出字幕、順稿、全媒體創作戰情室，或結案接續生圖與 Reels 剪片時觸發。
+version: 2.4.0
+description: 跨平台（macOS & Windows）本機語音轉錄、全媒體創作戰情室、四軌視覺生圖、Reels 短影音與簡報製作接棒 Agent（v2.4.0）。當使用者丟入本機影音檔（mp4/mov/mp3/m4a/wav）、YouTube 網址，或現成 SRT/VTT/TXT 字幕文稿，並要求轉錄、產出字幕、順稿、全媒體創作戰情室，或結案接續生圖、Reels 剪片與簡報製作時觸發。
 ---
 
-# Creator Transcribe v2.0.0 — 跨平台語音轉錄與全媒體創作戰情室
+# Creator Transcribe v2.4.0 — 跨平台語音轉錄與全媒體創作戰情室
 
 本 Skill 採**全相對路徑**與**跨平台設計**（macOS Apple Silicon 自動使用 `mlx-whisper`；Windows / Intel Mac / Linux 自動使用 `faster-whisper`），將影音、YouTube 或文稿轉化為「黃金三檔」：
 1. `{作品名稱}.srt`（鎖定時間碼的校對字幕）
@@ -122,7 +122,7 @@ description: 跨平台（macOS & Windows）本機語音轉錄、全媒體創作�
 2. **☁️ 上傳與歸檔狀態**：
    - **Google Blogger**：明確回報是「✅ 已推送草稿／已發布（附網誌名稱、Post ID 與連結）」、「未啟用（已關閉）」，還是「⚠️ 推送失敗（附原因）」。
    - **Google 雲端硬碟（選配）**：
-     - 若 `config.json` 的 `integrations.google_drive.enabled` 為 `true`：將本集產出交付檔（黃金三檔與生圖／Reels 成品，排除 `_meta/`）複製至 `local_sync_dir/{作品名稱}/`（若有設定且存在），或透過 `gdrive` CLI 上傳至 `folder_id` 下的 `{作品名稱}` 子資料夾，並於成果報告回報同步結果。
+     - 若 `config.json` 的 `integrations.google_drive.enabled` 為 `true`：將本集產出交付檔（黃金三檔與生圖／Reels／`Slides/`／`_Slides.pptx` 成品，排除 `_meta/`）複製至 `local_sync_dir/{作品名稱}/`（若有設定且存在），或透過 `gdrive` CLI 上傳至 `folder_id` 下的 `{作品名稱}` 子資料夾，並於成果報告回報同步結果。
      - **⚠️ 防重複建夾鐵律（冪等檢查）**：呼叫 `gdrive mutate mkdir` 前（包含任何錯誤重試前），**必須先執行 `gdrive readonly ls <parent_id> --json` 檢查是否已存在同名資料夾**，存在就直接沿用該 `id`，絕不盲目新建；且 `gdrive mutate mkdir` / `upload` 回傳為純文字，**不可對其輸出直接做 `json.loads()`**，以免建夾成功卻因解析失敗重試而產生重複空資料夾。上傳檔案前亦建議先比對同名檔案，已存在則改用 `gdrive mutate update <file_id> <path>` 覆蓋更新。
      - 若為 `false`（預設），簡要回報「Google 雲端硬碟同步目前為關閉狀態」。
    - **GitHub 歸檔**：
@@ -140,15 +140,16 @@ description: 跨平台（macOS & Windows）本機語音轉錄、全媒體創作�
 
 ---
 
-### 第 6 步：結案主動銜接視覺生圖與 Reels 短影音（v2.0.0 新功能）
+### 第 6 步：結案主動銜接視覺生圖、Reels 短影音與簡報製作（v2.4.0）
 
 完成黃金三檔與成果報告後，Agent **必須主動詢問使用者**（建議使用互動式複選清單或簡明編號選項）：
 
-1. **是否要用這份戰情室／音檔繼續製作視覺圖卡或 Reels？（可複選）**
+1. **是否要用這份戰情室／順稿／音檔繼續製作視覺圖卡、Reels 或簡報？（可複選）**
    - `YT 封面`（16:9，1 張）
    - `社群輪播圖`（1:1，4 張）
    - `Reels 短影音`（9:16，講者原聲配音＋同步字幕 MP4）
    - `資訊圖表`（3:4，1 張）
+   - `簡報製作`（16:9 簡報圖片／PPTX／Google Slides，交棒 `alta-slides`）
    - `先不用，直接結案`
 2. **靜態圖卡生圖方式（單選，勾選 YT 封面／輪播圖／資訊圖表時適用）**：
    - **1. Antigravity 內建生圖（推薦！免 API Key、免開瀏覽器、0 彈窗）**：直接呼叫內建 `image-generator` 子代理逐張生圖；自動帶入 `paths.character_refs_dir`（預設 `./inbox/characters/`）的角色母版圖與 `paths.style_refs_dir`（預設 `./inbox/styles/`）的風格參考圖，亦支援使用者於對話中直接上傳臨時參考圖；多張輪播圖時第 2～4 張可帶入第 1 張成圖維持風格與角色一致，完成後自動複製至標準歸檔路徑。
@@ -162,6 +163,11 @@ description: 跨平台（macOS & Windows）本機語音轉錄、全媒體創作�
    - 社群輪播圖：`Carousel/{作品名稱}_Carousel_01.png` ～ `_04.png`
    - 資訊圖表：`{作品名稱}_Infographic.png`
    - Reels 素材與成片：`Reels/{作品名稱}_Reels_01.png` ～ `_05.png` 與 `{作品名稱}_Reels.mp4`
-4. **Reels 短影音優先接棒規則**：
-   - 若執行環境已安裝 **`reels-clipper`** Skill：**優先交棒給 `reels-clipper`**（直接帶入剛校對完成的 `.srt` 與原始音檔，跳過重複轉錄，並自動帶入使用者於第 3 步或 `config.json` 的 `creative.visual_styles.reels` 指定之 Reels 專屬風格〔未指定時亦可當場單獨挑選，不影響輪播圖〕，走「精華分段提案 → 分鏡腳本表過目確認 → 樣式與生圖通路選擇 → 1.08x 原音＋粗黑體同步字幕合成」流程，成片存回 `{out_dir}/`）。
-   - 若環境未安裝 `reels-clipper`：可詢問使用者是否從官方正本 `https://github.com/hsuliang/reels-clipper-skill` 連帶安裝，或直接自動回退使用內建 `scripts/render_reels.py "<out_dir>"` 合成 9:16 MP4（支援 `reels_audio_clips` 原音配音、Pillow 底部安全區同步字幕與 `paths.bgm_dir` 輕音樂鋪底）。
+   - 簡報成品（交棒 `alta-slides` 時）：`Slides/Slide_01.png` ～ `Slide_XX.png` 與 `{作品名稱}_Slides.pptx`
+4. **Reels 短影音與簡報製作優先接棒規則**：
+   - **Reels 短影音（`reels-clipper`）**：
+     - 若執行環境已安裝 **`reels-clipper`** Skill：**優先交棒給 `reels-clipper`**（直接帶入剛校對完成的 `.srt` 與原始音檔，跳過重複轉錄，並自動帶入使用者於第 3 步或 `config.json` 的 `creative.visual_styles.reels` 指定之 Reels 專屬風格〔未指定時亦可當場單獨挑選，不影響輪播圖〕，走「精華分段提案 → 分鏡腳本表過目確認 → 樣式與生圖通路選擇 → 1.08x 原音＋粗黑體同步字幕合成」流程，成片存回 `{out_dir}/`）。
+     - 若環境未安裝 `reels-clipper`：可詢問使用者是否從官方正本 `https://github.com/hsuliang/reels-clipper-skill` 連帶安裝，或直接自動回退使用內建 `scripts/render_reels.py "<out_dir>"` 合成 9:16 MP4（支援 `reels_audio_clips` 原音配音、Pillow 底部安全區同步字幕與 `paths.bgm_dir` 輕音樂鋪底）。
+   - **簡報製作（`alta-slides`）**：
+     - 若執行環境已安裝 **`alta-slides`** Skill：**直接交棒給 `alta-slides`**（自動帶入本集 `{out_dir}` 的 `{作品名稱}.txt`、`_meta/agent_creative.json` 與已使用的主角參考圖／視覺風格，1 輪確認文字處理模式、輸出格式〔A 簡報圖片／B PPTX／C Google Slides〕與四軌生圖引擎後，**先展示簡報規劃與頁數預覽待使用者確認**再開始生成；成品歸檔至 `{out_dir}/Slides/` 與 `{out_dir}/{作品名稱}_Slides.pptx`，並同步納入 Google Drive 上傳清單）。
+     - 若環境未安裝 `alta-slides`：可提示使用者從官方正本 `https://github.com/hsuliang/alta-slides-skill` 連帶安裝後即可一鍵接棒。
