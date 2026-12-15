@@ -60,12 +60,13 @@
 2. **取得 Skill 檔案（一次安裝三顆連動 Skill：主戰情室 ＋ Reels 剪片 ＋ 簡報製作）**：
    - **主 Skill (`creator-transcribe`)**：將本 Repo 中的 `skills/creator-transcribe/` 整個資料夾複製（或下載）至上述目標路徑，確保目標資料夾內直接包含 `SKILL.md`、`scripts/`、`prompts/`、`config.example.json`。
    - **搭配 Skill 1 (`reels-clipper`，官方單一正本)**：同時從 `https://github.com/hsuliang/reels-clipper-skill` 下載最新版，安裝到同層級的 `reels-clipper` 資料夾（例如 macOS/Linux：`~/.gemini/antigravity/skills/reels-clipper`；Windows：`%USERPROFILE%\.gemini\antigravity\skills\reels-clipper`），確保永遠與最新官方版同步。
-   - **搭配 Skill 2 (`alta-slides`，選配簡報接棒)**：可同步從 `https://github.com/hsuliang/alta-slides-skill` 下載並安裝 `skills/alta-slides` 至同層級的 `alta-slides` 資料夾，結案勾選「簡報製作」即可自動接棒產出 16:9 簡報圖片、PPTX 或 Google Slides。
+   - **搭配 Skill 2 (`alta-slides`，簡報製作接棒)**：將 `https://github.com/hsuliang/alta-slides-skill` **整包 clone** 到本機固定目錄（例如 `~/.gemini/antigravity/repos/alta-slides-skill`），在該目錄建立 `.venv` 並安裝 `requirements.txt`（macOS/Linux：`python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`；Windows：`py -m venv .venv; .\.venv\Scripts\pip install -r requirements.txt`），再將其中的 `skills/alta-slides` 建立 symlink 掛載到同層級的 `alta-slides`（macOS/Linux：`ln -sfn "<clone路徑>/skills/alta-slides" ~/.gemini/antigravity/skills/alta-slides`；Windows：`New-Item -ItemType SymbolicLink -Path "$env:USERPROFILE\.gemini\antigravity\skills\alta-slides" -Target "<clone路徑>\skills\alta-slides"`），確保 `SKILL.md` 能向上找到 `scripts/` 與 `.venv/`。
 3. **執行跨平台環境安裝腳本**：
    - 切換工作目錄至已安裝的 `creator-transcribe` 資料夾，執行：
      - macOS / Linux：`python3 scripts/setup.py`
      - Windows（PowerShell）：`$env:PYTHONUTF8=1; py scripts/setup.py`（若無 `py` 則改用 `python scripts/setup.py`）
    - 此腳本會自動建立 `.venv`、依作業系統安裝 `mlx-whisper` 或 `faster-whisper`，以及 `opencc`、`yt-dlp`、`imageio-ffmpeg`，並輸出健康檢查報告。
+   - 若有安裝 `reels-clipper`，同時確認系統已安裝 `ffmpeg`、`ffprobe`、`yt-dlp` 與 Chrome／Edge（macOS 用 `brew install ffmpeg yt-dlp`；Windows 用 `winget install Gyan.FFmpeg yt-dlp.yt-dlp`）。
 4. **引導使用者完成品牌設定**：
    - 檢查目標資料夾內是否已有 `config.json`。若無，請以自然語言詢問使用者 4～5 個簡單問題（品牌名稱、創作者稱呼、文章口吻、預設輸出資料夾、是否有視覺 `@代號` 或要啟用 Blogger／GitHub 歸檔），再依 `config.example.json` 結構為使用者寫入合法的 `config.json`（若使用者想先用預設值，直接執行 `scripts/setup.py --init-config`）。
 5. **執行 10 秒煙霧測試確認安裝成功**：
@@ -85,26 +86,42 @@
 
 ### 步驟
 
-1. **下載本 Repo（並可選配一起下載 `reels-clipper`）**
+1. **一次下載三顆連動 Skill Repo**
    ```bash
    git clone https://github.com/hsuliang/creator-transcribe-skill.git
    git clone https://github.com/hsuliang/reels-clipper-skill.git
+   git clone https://github.com/hsuliang/alta-slides-skill.git
    ```
 
-2. **將 Skill 放到你的 AI 工具資料夾**（以 Antigravity 全域 Skill 為例）
+2. **將三顆 Skill 安裝到你的 AI 工具資料夾並建立虛擬環境**（以 Antigravity 全域 Skill 為例）
    - **macOS / Linux**：
      ```bash
-     mkdir -p ~/.gemini/antigravity/skills
+     mkdir -p ~/.gemini/antigravity/skills ~/.gemini/antigravity/repos
+     # 1) 主 Skill：creator-transcribe
      cp -R creator-transcribe-skill/skills/creator-transcribe ~/.gemini/antigravity/skills/
+     # 2) Reels 剪片：reels-clipper
      cp -R reels-clipper-skill ~/.gemini/antigravity/skills/reels-clipper
+     # 3) 簡報生成：alta-slides（整包保留並建 .venv，再 symlink 掛載）
+     cp -R alta-slides-skill ~/.gemini/antigravity/repos/alta-slides-skill
+     (cd ~/.gemini/antigravity/repos/alta-slides-skill && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt)
+     ln -sfn ~/.gemini/antigravity/repos/alta-slides-skill/skills/alta-slides ~/.gemini/antigravity/skills/alta-slides
+     # 4) 初始化主 Skill 環境與設定
      cd ~/.gemini/antigravity/skills/creator-transcribe
      python3 scripts/setup.py --init-config
      ```
    - **Windows (PowerShell)**：
      ```powershell
-     New-Item -ItemType Directory -Force "$env:USERPROFILE\.gemini\antigravity\skills"
+     New-Item -ItemType Directory -Force "$env:USERPROFILE\.gemini\antigravity\skills", "$env:USERPROFILE\.gemini\antigravity\repos"
+     # 1) 主 Skill：creator-transcribe
      Copy-Item -Recurse "creator-transcribe-skill\skills\creator-transcribe" "$env:USERPROFILE\.gemini\antigravity\skills\"
+     # 2) Reels 剪片：reels-clipper
      Copy-Item -Recurse "reels-clipper-skill" "$env:USERPROFILE\.gemini\antigravity\skills\reels-clipper"
+     # 3) 簡報生成：alta-slides（整包保留並建 .venv，再掛載）
+     Copy-Item -Recurse "alta-slides-skill" "$env:USERPROFILE\.gemini\antigravity\repos\alta-slides-skill"
+     Set-Location "$env:USERPROFILE\.gemini\antigravity\repos\alta-slides-skill"
+     py -m venv .venv; .\.venv\Scripts\pip install -r requirements.txt
+     New-Item -ItemType SymbolicLink -Path "$env:USERPROFILE\.gemini\antigravity\skills\alta-slides" -Target "$env:USERPROFILE\.gemini\antigravity\repos\alta-slides-skill\skills\alta-slides"
+     # 4) 初始化主 Skill 環境與設定
      Set-Location "$env:USERPROFILE\.gemini\antigravity\skills\creator-transcribe"
      $env:PYTHONUTF8=1
      py scripts/setup.py --init-config
