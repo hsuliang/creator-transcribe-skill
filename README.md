@@ -3,11 +3,11 @@
 [![Version](https://img.shields.io/badge/version-v2.4.0-00897b)](https://github.com/hsuliang/creator-transcribe-skill/releases)
 [![Cross-Platform Skill CI](https://github.com/hsuliang/creator-transcribe-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/hsuliang/creator-transcribe-skill/actions/workflows/ci.yml)
 
-**跨平台（macOS & Windows）本機語音轉錄與全媒體創作戰情室 AI Agent Skill**
+**跨平台（macOS & Windows）本機語音轉錄、全媒體創作戰情室、原音 Reels 剪片與 AI 簡報生成 Agent Skill**
 
 > 📌 **裝完之後怎麼用？** 直接看 [📖 日常用法備忘與指令樣板（用法備忘.md）](用法備忘.md)，複製貼給 AI Agent 就能開工！
 
-丟入一個本機影音檔（`mp4` / `mov` / `mp3` / `m4a` / `wav`）、YouTube 網址，或是現成字幕文稿（`srt` / `vtt` / `txt`），AI Agent 就能幫你在**本機免費完成高精度語音辨識**，並產出可直接發布的「黃金三檔」：
+丟入一個本機影音檔（`mp4` / `mov` / `mp3` / `m4a` / `wav`）、YouTube 網址，或是現成字幕文稿（`srt` / `vtt` / `txt`），AI Agent 就能幫你在**本機免費完成高精度語音辨識**，產出可直接發布的「黃金三檔」，並可於結案**一鍵接續產出視覺圖卡、原音 Reels 短影音與 16:9 AI 簡報（圖片／PPTX／Google Slides）**：
 
 1. **`{作品名稱}.srt`** — 鎖定毫秒級時間碼的繁體中文校對字幕（內建交付前 **6 項 SRT 自動健檢與修復關卡**：0 重疊、至少 40ms 安全間距、無孤兒標點與極短閃現句，杜絕 YouTube Studio 紅框）
 2. **`{作品名稱}.txt`** — 保留原敘述脈絡、自然分段附小標的全本順稿
@@ -236,6 +236,9 @@
 ### 4. Reels 短影音原音剪片與 `reels-clipper` 連動安裝
 - 本安裝 SOP 會自動連帶安裝官方單一正本 **[reels-clipper-skill](https://github.com/hsuliang/reels-clipper-skill)**，確保永遠同步最新版本；結案勾選 Reels 時會自動帶入已校對好的 `.srt` 與原音檔直接接棒（免重轉錄、先審分鏡腳本表再生圖出片）。
 - 若未安裝 `reels-clipper`，系統會自動使用內建的 `scripts/render_reels.py` 合成 9:16 MP4（支援原音配音、Pillow 底部安全區同步字幕，以及 `./inbox/bgm/` 柔和輕音樂鋪底）。
+
+### 5. AI 簡報生成與 `alta-slides` 連動安裝
+- 搭配安裝官方 **[alta-slides-skill](https://github.com/hsuliang/alta-slides-skill)** 後，結案勾選「簡報製作」即可自動帶入本集順稿、戰情室重點與角色／風格設定，先呈現「簡報規劃與頁數預覽表」待確認，再一鍵產出 **16:9 自由繪圖簡報圖片（`Slides/`，支援四軌生圖）**、**PPTX 簡報檔（滿版圖片或可編輯文字）** 或 **Google Slides 線上簡報**。
 
 ---
 
